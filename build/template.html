@@ -90,6 +90,15 @@
     padding:6px 10px;font:inherit;font-size:10px;font-family:var(--mono);width:220px;outline:none}
   .tools input:focus{border-color:rgba(229,185,62,.5)}
   .tools input::placeholder{color:#555}
+  .searchbox{position:relative;display:flex;align-items:center}
+  .searchbox .sicon{position:absolute;left:10px;width:13px;height:13px;color:var(--gold);
+    pointer-events:none;opacity:.95}
+  .searchbox input{width:270px;padding:7px 11px 7px 31px;background:#101014;
+    border:1px solid rgba(229,185,62,.3);color:var(--bright);font-size:10.5px}
+  .searchbox input::placeholder{color:#d4d4d8;opacity:1}
+  .searchbox input:focus{border-color:var(--gold);box-shadow:0 0 0 2px rgba(229,185,62,.12);
+    background:#131318}
+  .searchbox input:focus + .sicon,.searchbox:focus-within .sicon{color:#f2cd63}
   .btn{background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:7px;
     padding:6px 11px;font:inherit;font-size:8.5px;font-family:var(--mono);letter-spacing:.06em;cursor:pointer}
   .btn:hover{color:var(--bright);border-color:rgba(255,255,255,.22)}
@@ -177,13 +186,16 @@
 
   @media (max-width:1000px){
     .plots{grid-template-columns:1fr}
-    .tools input{width:150px}
+    .searchbox input{width:220px}
   }
   @media (max-width:640px){
     .wrap{padding:12px 10px 30px}
     .hd-right{width:100%;justify-content:flex-start;min-width:0;gap:6px}
     .chip{font-size:8px;padding:3px 8px}
     .toggle{font-size:8px}
+    .tools{width:100%}
+    .searchbox{flex:1 1 100%;min-width:0}
+    .searchbox input{width:100%}
     .kpis{grid-template-columns:1fr 1fr}
     .tblwrap{max-height:none}
     .dstats{grid-template-columns:1fr}
@@ -243,7 +255,12 @@
         <div class="ps" id="screenSub">—</div>
       </div>
       <div class="tools">
-        <input type="text" id="search" placeholder="Search ticker…" autocomplete="off" />
+        <div class="searchbox">
+          <svg class="sicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="search" placeholder="Search symbol… (e.g. GOTO)" aria-label="Search stock symbol" autocomplete="off" spellcheck="false" />
+        </div>
         <button class="btn" id="csvBtn">EXPORT CSV</button>
       </div>
     </div>
@@ -332,6 +349,9 @@
     return MON[m-1] + " " + dateStr.slice(8,10);
   }
   function cls(v){ return v > 0 ? "pos" : v < 0 ? "neg" : "muted"; }
+  function normalizeQ(value){
+    return String(value || "").toUpperCase().replace(/\.JK\b/g, "").replace(/[^A-Z0-9]/g, "");
+  }
 
   function calc(t, idx){
     const px = t.px[idx], sec = t.sec[idx], f = t.f[idx], l = t.l[idx];
@@ -630,10 +650,12 @@
 
   function tabRows(){
     let rows = includeAnom ? ROWS : ROWS.filter((r) => !r.anom);
-    if (tab === "accum") rows = rows.filter((r) => r.flow != null && r.flow > 0);
-    else if (tab === "distrib") rows = rows.filter((r) => r.flow != null && r.flow < 0);
-    else if (tab === "retail") rows = rows.filter((r) => r.rdp != null && r.rdp < -0.2);
-    else if (tab === "smart") rows = rows.filter((r) => r.smas != null && r.smas > 0.5);
+    if (!q){
+      if (tab === "accum") rows = rows.filter((r) => r.flow != null && r.flow > 0);
+      else if (tab === "distrib") rows = rows.filter((r) => r.flow != null && r.flow < 0);
+      else if (tab === "retail") rows = rows.filter((r) => r.rdp != null && r.rdp < -0.2);
+      else if (tab === "smart") rows = rows.filter((r) => r.smas != null && r.smas > 0.5);
+    }
     if (q) rows = rows.filter((r) => r.code.indexOf(q) >= 0);
     return rows;
   }
@@ -660,7 +682,8 @@
 
     $("#screenSub").textContent = rows.length + " of " + ROWS.length + " equities · " +
       ROWS.filter((r) => r.anom).length + " flagged (CA / reclass)" +
-      (includeAnom ? " included" : " hidden") + " · as of " + MONTHS[mi];
+      (includeAnom ? " included" : " hidden") + " · as of " + MONTHS[mi] +
+      (q ? " · search across all tabs" : "");
 
     $("#tbody").innerHTML = slice.length ? slice.map((r) => {
       const sig = signalOf(r);
@@ -815,7 +838,7 @@
 
   /* ---------- events ---------- */
   $("#anomToggle").onchange = (e) => { includeAnom = e.target.checked; render(); };
-  $("#search").oninput = (e) => { q = e.target.value.trim().toUpperCase(); page = 1; renderTable(); };
+  $("#search").oninput = (e) => { q = normalizeQ(e.target.value); page = 1; renderTable(); };
   $("#dbg").onclick = closeDrawer;
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
   document.querySelectorAll("thead th").forEach((th) => {
