@@ -254,6 +254,30 @@ def ensure(months_filter: set[str] | None, strict: bool) -> int:
     return 0
 
 
+def check_upstream() -> int:
+    links = page_links()
+    if not links:
+        log("check: cannot reach KSEI page")
+        return 3
+    ymd = max(links)
+    url = links[ymd]
+    log("check: latest %s -> %s" % (ymd, url))
+    raw = http_request(url)
+    if not raw:
+        log("check: zip download failed")
+        return 3
+    if raw[:2] != b"PK":
+        log("check: response is not a zip (first bytes=%r)" % raw[:16])
+        return 3
+    try:
+        parsed = parse_balancepos(raw)
+    except Exception as exc:
+        log("check: parse failed (%s)" % exc)
+        return 3
+    log("check: OK zip %.1f KB, %d equities, %d total rows" % (len(raw) / 1024, parsed["equity_rows"], parsed["total_rows"]))
+    return 0
+
+
 def build(out_dir: Path) -> int:
     snaps = load_snapshots()
     if not snaps:
@@ -301,7 +325,11 @@ def main() -> int:
     parser.add_argument("--out", default=str(DEFAULT_OUT), help="output directory")
     parser.add_argument("--months", default="", help="comma separated YYYY-MM filter for --ensure")
     parser.add_argument("--strict", action="store_true", help="fail if a published month cannot be fetched")
+    parser.add_argument("--check", action="store_true", help="check KSEI connectivity/download only")
     args = parser.parse_args()
+
+    if args.check:
+        return check_upstream()
 
     do_ensure = args.ensure or not args.build
     do_build = args.build or not args.ensure
