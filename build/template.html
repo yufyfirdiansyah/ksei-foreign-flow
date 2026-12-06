@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>KSEI Foreign Flow · Currenomy</title>
+<style>
+  :root{
+    --bg:#09090b; --panel:#0d0d12; --panel2:#111116;
+    --line:rgba(255,255,255,.10); --line2:rgba(255,255,255,.05);
+    --dim:#888888; --txt:#e4e4e7; --bright:#e5e5e5;
+    --gold:#E5B93E; --green:#22c55e; --red:#ef4444;
+    --mono:Consolas,"SFMono-Regular",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--txt);
+    font:13px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+  body{padding-bottom:20px}
+  .glow{position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:radial-gradient(620px 320px at 12% -6%,rgba(229,185,62,.07),transparent 70%),
+               radial-gradient(900px 420px at 92% -4%,rgba(59,130,246,.045),transparent 72%)}
+  .wrap{position:relative;z-index:1;max-width:1680px;margin:0 auto;padding:18px 18px 40px}
+  .mono{font-family:var(--mono)}
+  .pos{color:var(--green)} .neg{color:var(--red)} .neu{color:var(--gold)} .muted{color:var(--dim)}
+
+  /* header */
+  .hd{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;
+      padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:14px}
+  .brand{display:flex;align-items:center;gap:11px}
+  .logo{width:34px;height:34px;border:1px solid rgba(229,185,62,.45);border-radius:8px;
+        display:flex;align-items:center;justify-content:center;color:var(--gold);
+        background:linear-gradient(160deg,rgba(229,185,62,.10),rgba(229,185,62,.01))}
+  .logo svg{width:19px;height:19px}
+  h1{margin:0;font-size:13px;letter-spacing:.15em;text-transform:uppercase;color:var(--bright);font-weight:700}
+  h1 b{color:var(--gold);font-weight:700}
+  .sub{font-size:9px;color:var(--dim);font-family:var(--mono);margin-top:3px;letter-spacing:.02em}
+  .hd-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+  .chips{display:flex;flex-wrap:wrap;gap:5px}
+  .chip{background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:999px;
+        padding:4px 10px;font:inherit;font-size:9px;font-family:var(--mono);cursor:pointer;transition:.12s}
+  .chip:hover{color:var(--bright);border-color:rgba(255,255,255,.22)}
+  .chip.on{background:var(--gold);border-color:var(--gold);color:#09090b;font-weight:700}
+  .tag{font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;border:1px solid;border-radius:999px;
+       padding:3px 9px;font-weight:700;white-space:nowrap}
+  .tag.gold{color:var(--gold);border-color:rgba(229,185,62,.4);background:rgba(229,185,62,.06)}
+  .toggle{display:flex;align-items:center;gap:6px;font-size:8.5px;font-family:var(--mono);
+          color:var(--dim);cursor:pointer;user-select:none;border:1px solid var(--line);
+          border-radius:999px;padding:3px 9px 3px 6px;white-space:nowrap}
+  .toggle input{appearance:none;width:22px;height:12px;border-radius:999px;background:#26262b;
+                position:relative;cursor:pointer;outline:none;transition:.15s;margin:0}
+  .toggle input::after{content:"";position:absolute;top:2px;left:2px;width:8px;height:8px;
+                border-radius:50%;background:#777;transition:.15s}
+  .toggle input:checked{background:rgba(229,185,62,.35)}
+  .toggle input:checked::after{left:12px;background:var(--gold)}
+  .toggle:hover{color:var(--bright)}
+
+  /* kpi */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(188px,1fr));gap:10px}
+  .kpi{border:1px solid var(--line);background:rgba(255,255,255,.02);border-radius:10px;padding:12px 14px;min-width:0}
+  .kpi .k{font-size:8px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim);
+          font-family:var(--mono);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-family:var(--mono);font-size:16px;font-weight:700;color:var(--bright);white-space:nowrap;
+          overflow:hidden;text-overflow:ellipsis}
+  .kpi .v.sm{font-size:14px}
+  .kpi .m{font-size:8.5px;color:var(--dim);font-family:var(--mono);margin-top:4px;white-space:nowrap;
+          overflow:hidden;text-overflow:ellipsis}
+
+  /* panels */
+  .plots{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;min-width:0}
+  .panel{border:1px solid var(--line);background:var(--panel);border-radius:10px;overflow:hidden;min-width:0}
+  .panel + .panel{margin-top:10px}
+  .ph{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+      padding:10px 14px;border-bottom:1px solid var(--line2)}
+  .pt{font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:.14em;color:var(--dim)}
+  .pt::before{content:"";display:inline-block;width:7px;height:7px;border-radius:2px;
+              background:var(--gold);margin-right:8px;vertical-align:1px}
+  .ps{font-size:8.5px;color:var(--dim);font-family:var(--mono);margin-top:2px}
+  .chartbox{padding:6px 10px 2px;min-width:0;overflow:hidden}
+  .chartbox svg{display:block;width:100%;max-width:100%;height:auto}
+
+  /* screener */
+  .tablepanel{margin-top:10px}
+  .tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .tools input{background:#0a0a0d;border:1px solid var(--line);color:var(--txt);border-radius:7px;
+    padding:6px 10px;font:inherit;font-size:10px;font-family:var(--mono);width:220px;outline:none}
+  .tools input:focus{border-color:rgba(229,185,62,.5)}
+  .tools input::placeholder{color:#555}
+  .btn{background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:7px;
+    padding:6px 11px;font:inherit;font-size:8.5px;font-family:var(--mono);letter-spacing:.06em;cursor:pointer}
+  .btn:hover{color:var(--bright);border-color:rgba(255,255,255,.22)}
+  .tabs{display:flex;flex-wrap:wrap;gap:5px;padding:8px 14px;border-bottom:1px solid var(--line2)}
+  .tab{background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:999px;
+    padding:4px 10px;font:inherit;font-size:8.5px;font-family:var(--mono);letter-spacing:.05em;cursor:pointer}
+  .tab:hover{color:var(--bright)}
+  .tab.on{background:var(--gold);border-color:var(--gold);color:#09090b;font-weight:700}
+  .tblwrap{max-height:660px;overflow:auto}
+  table{width:100%;border-collapse:collapse;font-size:10.5px}
+  thead th{position:sticky;top:0;z-index:2;background:#0d0d12;font-size:8px;font-weight:600;
+    letter-spacing:.06em;text-transform:uppercase;color:var(--dim);text-align:right;white-space:nowrap;
+    padding:8px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none}
+  thead th:hover{color:var(--bright)}
+  thead th.l,td.l{text-align:left}
+  thead th .ar{color:var(--gold);font-size:7px;margin-left:2px}
+  tbody td{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.04);white-space:nowrap;text-align:right}
+  tbody td.l{text-align:left}
+  tbody td.num{font-family:var(--mono)}
+  tbody tr:hover{background:rgba(255,255,255,.03);cursor:pointer}
+  .tick{font-family:var(--mono);font-weight:700;color:var(--bright);letter-spacing:.02em}
+  .flag{font-family:var(--mono);font-size:7px;font-weight:700;border:1px solid;border-radius:999px;
+    padding:1px 5px;margin-left:5px;vertical-align:1px}
+  .flag.ca{color:var(--gold);border-color:rgba(229,185,62,.45)}
+  .flag.re{color:#f97316;border-color:rgba(249,115,22,.45)}
+  .sig{font-family:var(--mono);font-size:7.5px;font-weight:700;border:1px solid;border-radius:999px;
+    padding:2px 7px;letter-spacing:.03em}
+  .sig.g{color:var(--green);border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.06)}
+  .sig.r{color:var(--red);border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.06)}
+  .sig.n{color:var(--gold);border-color:rgba(229,185,62,.4);background:rgba(229,185,62,.05)}
+  .sig.x{color:var(--dim);border-color:var(--line)}
+  .pager{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 14px;
+    border-top:1px solid var(--line2);font-family:var(--mono);font-size:9px;color:var(--dim)}
+  .pager .pbtn{background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:6px;
+    padding:4px 10px;font:inherit;font-size:9px;cursor:pointer}
+  .pager .pbtn:hover:not(:disabled){color:var(--bright)}
+  .pager .pbtn:disabled{opacity:.35;cursor:default}
+  .empty{padding:28px;text-align:center;color:var(--dim);font-family:var(--mono);font-size:10px}
+
+  footer{margin-top:16px;padding-top:10px;border-top:1px solid var(--line);
+    font-family:var(--mono);font-size:8.5px;color:var(--dim);line-height:1.7}
+  footer b{color:#aaa;font-weight:600}
+
+  /* drawer */
+  .dbg{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:.2s}
+  .dbg.open{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;top:0;right:0;z-index:50;height:100%;width:500px;max-width:96vw;
+    background:#0b0b0f;border-left:1px solid var(--line);transform:translateX(105%);
+    transition:transform .22s ease;overflow:auto;padding:16px 16px 40px}
+  .drawer.open{transform:none}
+  .dh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+      padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:12px}
+  .dtick{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--bright);letter-spacing:.03em}
+  .dsub{font-family:var(--mono);font-size:8.5px;color:var(--dim);margin-top:3px}
+  .xbtn{background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:7px;
+    width:28px;height:28px;font-size:15px;line-height:1;cursor:pointer;flex:none}
+  .xbtn:hover{color:var(--bright);border-color:rgba(255,255,255,.25)}
+  .drow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+  .dstats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .dstat{border:1px solid var(--line);background:rgba(255,255,255,.02);border-radius:8px;padding:9px 11px}
+  .dstat .k{font-family:var(--mono);font-size:7.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+  .dstat .v{font-family:var(--mono);font-size:13px;font-weight:700;margin-top:3px;color:var(--bright)}
+  .inner{border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-bottom:10px;background:var(--panel)}
+  .inner .ih{padding:8px 12px;border-bottom:1px solid var(--line2);font-family:var(--mono);
+    font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);font-weight:600}
+  .inner .ib{padding:8px 10px}
+  .inner .ib svg{display:block;width:100%;height:auto}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 12px;padding:0 12px 10px;font-family:var(--mono);font-size:8px;color:var(--dim)}
+  .legend i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:4px;vertical-align:0}
+  .mix{display:grid;grid-template-columns:120px 1fr;gap:8px;align-items:center;padding:4px 12px 12px}
+  .mix svg{width:120px;height:120px}
+  .mixlist{font-family:var(--mono);font-size:8.5px}
+  .mixlist .r{display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-bottom:1px solid rgba(255,255,255,.03)}
+  .mixlist .r span:first-child{color:var(--dim)}
+  .bt{width:100%;border-collapse:collapse;font-size:9.5px}
+  .bt th{font-family:var(--mono);font-size:7.5px;text-transform:uppercase;letter-spacing:.06em;
+    color:var(--dim);text-align:right;padding:5px 8px;border-bottom:1px solid var(--line)}
+  .bt th:first-child,.bt td:first-child{text-align:left}
+  .bt td{padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.035);text-align:right;
+    font-family:var(--mono);white-space:nowrap}
+  .note{border:1px solid rgba(249,115,22,.3);background:rgba(249,115,22,.05);color:#fdba74;
+    border-radius:8px;padding:8px 11px;font-family:var(--mono);font-size:8.5px;line-height:1.6;margin-bottom:10px}
+  .sigexp{border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-family:var(--mono);
+    font-size:8.5px;color:var(--dim);line-height:1.65;margin-bottom:4px}
+
+  @media (max-width:1000px){
+    .plots{grid-template-columns:1fr}
+    .tools input{width:150px}
+  }
+  @media (max-width:640px){
+    .wrap{padding:12px 10px 30px}
+    .hd-right{width:100%;justify-content:flex-start;min-width:0;gap:6px}
+    .chip{font-size:8px;padding:3px 8px}
+    .toggle{font-size:8px}
+    .kpis{grid-template-columns:1fr 1fr}
+    .tblwrap{max-height:none}
+    .dstats{grid-template-columns:1fr}
+    .mix{grid-template-columns:1fr}
+    .mix svg{margin:0 auto}
+  }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div class="wrap">
+
+  <header class="hd">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5Z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Currenomy <b>· KSEI Foreign Flow</b></h1>
+        <div class="sub">Ownership terminal · month-end balance · <span id="snapCount">—</span> snapshots · <span id="through">—</span></div>
+      </div>
+    </div>
+    <div class="hd-right">
+      <div class="chips" id="monthChips"></div>
+      <label class="toggle" title="Flagged rows (share-count change or >=10pp jump) are excluded from aggregates, charts and screener">
+        <input type="checkbox" id="anomToggle" /> <span>Include CA / reclass</span>
+      </label>
+      <span class="tag gold" id="modeTag">KSEI · MONTHLY</span>
+    </div>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="plots">
+    <div class="panel">
+      <div class="ph">
+        <div><div class="pt">Net Foreign Flow by Month</div>
+             <div class="ps">Δ foreign shares × price · IDR · flagged rows excluded</div></div>
+      </div>
+      <div class="chartbox" id="flowChart"></div>
+    </div>
+    <div class="panel">
+      <div class="ph">
+        <div><div class="pt">Foreign Share of Market Cap</div>
+             <div class="ps">Foreign-held value / total equity market value</div></div>
+      </div>
+      <div class="chartbox" id="shareChart"></div>
+    </div>
+  </section>
+
+  <section class="panel tablepanel">
+    <div class="ph">
+      <div>
+        <div class="pt">Foreign Flow Screener</div>
+        <div class="ps" id="screenSub">—</div>
+      </div>
+      <div class="tools">
+        <input type="text" id="search" placeholder="Search ticker…" autocomplete="off" />
+        <button class="btn" id="csvBtn">EXPORT CSV</button>
+      </div>
+    </div>
+    <div class="tabs" id="tabs"></div>
+    <div class="tblwrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="l" data-key="code">Ticker</th>
+            <th data-key="px">Price</th>
+            <th data-key="mcap">Mkt Cap</th>
+            <th data-key="flow">Δ Foreign (Rp)</th>
+            <th data-key="dpct">Δ Foreign (pp)</th>
+            <th data-key="fp">Foreign %</th>
+            <th data-key="rdp">Retail Δ (pp)</th>
+            <th data-key="smas">Score</th>
+            <th data-key="signal">Signal</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="pager" id="pager"></div>
+  </section>
+
+  <footer>
+    <div><b>Source:</b> KSEI Balancepos (month-end ownership) · <span id="footSnaps">—</span> snapshots · 1.002 EQUITY instruments.</div>
+    <div><b>Method:</b> foreign flow = Δ foreign shares month-over-month × latest price (IDR). This is a derived ownership-balance metric, not daily net foreign trading flow.</div>
+    <div><b>Flags:</b> <b>CA</b> = share count changed (split / rights); <b>RECLASS</b> = |Δ foreign ownership| ≥ 10 pp. Flagged rows are excluded from aggregates, charts and the screener by default; toggle "Include CA / reclass" to see them.</div>
+    <div style="margin-top:5px;color:#666">KSEI Foreign Flow · public dashboard · updated monthly</div>
+  </footer>
+</div>
+
+<div class="dbg" id="dbg"></div>
+<aside class="drawer" id="drawer" aria-hidden="true"></aside>
+
+<script>/*__PAYLOAD__*/</script>
+<script>
+(function(){
+  "use strict";
+  const D = window.KSEI_DATA;
+  const MONTHS = D.months, N = MONTHS.length;
+  const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const CATS = ["Insurance","Corporate","Pension","Inv. Bank","Retail","Mutual Fund","Securities","Foundation","Others"];
+  const CATCOL = ["#E5B93E","#84cc16","#22c55e","#06b6d4","#f97316","#3b82f6","#a855f7","#71717a","#ef4444"];
+
+  let mi = N - 1;
+  let includeAnom = false;
+  let tab = "all";
+  let q = "";
+  let sortKey = "flow";
+  let sortDir = -1;
+  let page = 1;
+  const PAGE = 50;
+  let ROWS = [];
+  let PREVROWS = [];
+  const COMPUTED = {};
+  let selected = null;
+
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+
+  function absIDR(a){
+    if (a >= 1e12) return (a/1e12).toFixed(2) + "T";
+    if (a >= 1e9)  return (a/1e9).toFixed(1) + "B";
+    if (a >= 1e6)  return (a/1e6).toFixed(1) + "M";
+    if (a >= 1e3)  return (a/1e3).toFixed(1) + "K";
+    return a.toFixed(0);
+  }
+  function fmtIDR(v){
+    if (v == null || isNaN(v)) return "—";
+    return (v < 0 ? "-" : "") + "Rp " + absIDR(Math.abs(v));
+  }
+  function fmtFlow(v){
+    if (v == null || isNaN(v)) return "—";
+    if (v === 0) return "Rp 0";
+    return (v > 0 ? "+" : "−") + "Rp " + absIDR(Math.abs(v));
+  }
+  function sgn(v, d){
+    if (v == null || isNaN(v)) return "—";
+    return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(d == null ? 2 : d);
+  }
+  function pct(v, d){ return v == null || isNaN(v) ? "—" : v.toFixed(d == null ? 2 : d) + "%"; }
+  function monthShort(dateStr){
+    const m = parseInt(dateStr.slice(5,7), 10);
+    return MON[m-1] + " " + dateStr.slice(8,10);
+  }
+  function cls(v){ return v > 0 ? "pos" : v < 0 ? "neg" : "muted"; }
+
+  function calc(t, idx){
+    const px = t.px[idx], sec = t.sec[idx], f = t.f[idx], l = t.l[idx];
+    if (px == null || sec == null || f == null || !sec) return null;
+    const fp = f / sec * 100;
+    let flow = null, dpct = null, rdp = null, smas = null, anom = false, ca = false;
+    if (idx > 0){
+      const ppx = t.px[idx-1], psec = t.sec[idx-1], pf = t.f[idx-1];
+      const plid = t.lid[idx-1], plmf = t.lmf[idx-1], plpf = t.lpf[idx-1];
+      if (pf != null && psec > 0 && plid != null && plmf != null && plpf != null){
+        flow = (f - pf) * px;
+        dpct = fp - (pf / psec * 100);
+        rdp = (t.lid[idx] / sec * 100) - (plid / psec * 100);
+        smas = dpct
+             + ((t.lmf[idx] / sec * 100) - (plmf / psec * 100))
+             + ((t.lpf[idx] / sec * 100) - (plpf / psec * 100))
+             - rdp;
+        ca = sec !== psec;
+        anom = ca || Math.abs(dpct) >= 10;
+      }
+    }
+    return { code: t.code, px: px, sec: sec, f: f, l: l, fp: fp, mcap: px * sec,
+             flow: flow, dpct: dpct, rdp: rdp, smas: smas, anom: anom, ca: ca,
+             mix: t.mix[idx] || null, prevMix: idx > 0 ? (t.mix[idx-1] || null) : null };
+  }
+
+  function compute(idx){
+    if (COMPUTED[idx]) return COMPUTED[idx];
+    const out = [];
+    for (let i = 0; i < D.tickers.length; i++){
+      const a = D.tickers[i];
+      const t = { code:a[0], px:a[1], sec:a[2], f:a[3], l:a[4], lid:a[5], lmf:a[6], lpf:a[7], mix:a[8] };
+      const r = calc(t, idx);
+      if (r) out.push(r);
+    }
+    COMPUTED[idx] = out;
+    return out;
+  }
+
+  function agg(rows, include){
+    const v = rows.filter((r) => r.flow != null && (include || !r.anom));
+    let net = 0, up = 0, dn = 0;
+    v.forEach((r) => { net += r.flow; if (r.flow > 0) up++; else if (r.flow < 0) dn++; });
+    const mc = rows.reduce((s,r) => s + r.mcap, 0);
+    const fc = rows.reduce((s,r) => s + r.f * r.px, 0);
+    return { net: net, up: up, dn: dn, valid: v.length, share: mc ? fc / mc * 100 : 0 };
+  }
+
+  function signalOf(r){
+    if (r.flow == null || r.smas == null) return ["N/A", "x"];
+    const s = r.smas;
+    if (s > 1.5 && r.rdp < -0.5) return ["STRONG ACCUM", "g"];
+    if (s > 0.5) return ["ACCUM", "g"];
+    if (s < -1.0 && r.rdp > 1.0) return ["STRONG DISTRIB", "r"];
+    if (s < -0.5) return ["DISTRIB", "r"];
+    return ["HOLD", "n"];
+  }
+
+  /* ---------- charts ---------- */
+  function barSVG(vals, labels, opts){
+    opts = opts || {};
+    const W = 640, H = 214, pl = 12, pr = 12, pt = 30, pb = 44;
+    const nums = vals.map((v) => (v == null ? 0 : v));
+    let max = Math.max(0, ...nums), min = Math.min(0, ...nums);
+    if (max === 0 && min === 0) max = 1;
+    const span = (max - min) || 1;
+    const y = (v) => pt + ((max - v) / span) * (H - pt - pb);
+    const zero = y(0);
+    const n = Math.max(1, nums.length);
+    const step = (W - pl - pr) / n;
+    const bw = Math.min(46, step * 0.52);
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img">';
+    svg += '<line x1="' + pl + '" y1="' + zero + '" x2="' + (W - pr) + '" y2="' + zero + '" stroke="rgba(255,255,255,.14)" stroke-width="1"/>';
+    nums.forEach((v, i) => {
+      const cx = pl + step * i + step / 2;
+      const yy = y(v);
+      const top = Math.min(yy, zero);
+      const h = Math.max(1, Math.abs(yy - zero));
+      const col = v >= 0 ? "#22c55e" : "#ef4444";
+      svg += '<rect x="' + (cx - bw/2) + '" y="' + top + '" width="' + bw + '" height="' + h +
+             '" rx="2" fill="' + col + '" opacity=".8"><title>' + esc(labels[i]) + ': ' + fmtFlow(v) + '</title></rect>';
+      if (n <= 8){
+        svg += '<text x="' + cx + '" y="' + (v >= 0 ? top - 6 : top + h + 12) +
+               '" text-anchor="middle" font-size="9" font-family="Consolas,monospace" fill="' + col + '">' +
+               (v > 0 ? "+" : v < 0 ? "−" : "") + absIDR(Math.abs(v)) + '</text>';
+      }
+      if (n <= 8 || i % 2 === 0 || i === n - 1){
+        svg += '<text x="' + cx + '" y="' + (H - 10) + '" text-anchor="middle" font-size="9" font-family="Consolas,monospace" fill="#888">' +
+               esc(labels[i]) + '</text>';
+      }
+    });
+    svg += '</svg>';
+    return svg;
+  }
+
+  function lineSVG(vals, labels, opts){
+    opts = opts || {};
+    const W = 640, H = 214, pl = 40, pr = 16, pt = 30, pb = 30;
+    const nums = vals.map((v) => (v == null ? 0 : v));
+    let max = Math.max(...nums), min = Math.min(...nums);
+    const pad = (max - min) * 0.25 || 0.5;
+    max += pad; min -= pad;
+    const span = (max - min) || 1;
+    const n = Math.max(1, nums.length);
+    const x = (i) => pl + (W - pl - pr) * (n === 1 ? 0.5 : i / (n - 1));
+    const y = (v) => pt + ((max - v) / span) * (H - pt - pb);
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img">';
+    for (let g = 0; g <= 3; g++){
+      const v = min + (span * g / 3);
+      const yy = y(v);
+      svg += '<line x1="' + pl + '" y1="' + yy + '" x2="' + (W - pr) + '" y2="' + yy + '" stroke="rgba(255,255,255,.055)"/>';
+      svg += '<text x="' + (pl - 7) + '" y="' + (yy + 3) + '" text-anchor="end" font-size="8" font-family="Consolas,monospace" fill="#777">' +
+             v.toFixed(1) + '%</text>';
+    }
+    const pts = nums.map((v, i) => x(i) + "," + y(v)).join(" ");
+    svg += '<polyline points="' + pts + '" fill="none" stroke="#E5B93E" stroke-width="2" stroke-linejoin="round"/>';
+    nums.forEach((v, i) => {
+      svg += '<circle cx="' + x(i) + '" cy="' + y(v) + '" r="3" fill="#09090b" stroke="#E5B93E" stroke-width="2"><title>' +
+             esc(labels[i]) + ': ' + v.toFixed(2) + '%</title></circle>';
+      if (n <= 8){
+        svg += '<text x="' + x(i) + '" y="' + (y(v) - 9) + '" text-anchor="middle" font-size="9" font-family="Consolas,monospace" fill="#e5b93e">' +
+               v.toFixed(2) + '%</text>';
+      }
+      if (n <= 8 || i % 2 === 0 || i === n - 1){
+        svg += '<text x="' + x(i) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="9" font-family="Consolas,monospace" fill="#888">' +
+               esc(labels[i]) + '</text>';
+      }
+    });
+    svg += '</svg>';
+    return svg;
+  }
+
+  function splitSVG(rows){
+    const W = 440, H = 180, pl = 10, pr = 10, pt = 26, pb = 28;
+    const bw = Math.min(46, (W - pl - pr) / N * 0.62);
+    const step = (W - pl - pr) / N;
+    const chartH = H - pt - pb;
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '">';
+    for (let i = 0; i < N; i++){
+      const r = rows[i];
+      const sec = r && r.sec ? r.sec : 1;
+      const fp = r ? r.f / sec * 100 : 0;
+      const lp = 100 - fp;
+      const cx = pl + step * i + step / 2;
+      const hF = chartH * fp / 100, hL = chartH * lp / 100;
+      svg += '<rect x="' + (cx - bw/2) + '" y="' + (H - pb - hL) + '" width="' + bw + '" height="' + hL + '" fill="#3f3f46" rx="1"/>';
+      svg += '<rect x="' + (cx - bw/2) + '" y="' + (H - pb - hL - hF) + '" width="' + bw + '" height="' + hF + '" fill="#E5B93E" opacity=".82" rx="1"/>';
+      if (N <= 8){
+        svg += '<text x="' + cx + '" y="' + (H - pb - hL - hF - 6) + '" text-anchor="middle" font-size="8" font-family="Consolas,monospace" fill="#E5B93E">' +
+               (r ? fp.toFixed(1) : "—") + '%</text>';
+      }
+      if (N <= 8 || i % 2 === 0 || i === N - 1){
+        svg += '<text x="' + cx + '" y="' + (H - 9) + '" text-anchor="middle" font-size="8" font-family="Consolas,monospace" fill="#888">' +
+               esc(monthShort(MONTHS[i])) + '</text>';
+      }
+    }
+    svg += '</svg>';
+    return svg;
+  }
+
+  function flowPriceSVG(rows){
+    const idxs = [];
+    for (let i = 1; i < N; i++) idxs.push(i);
+    const W = 440, H = 190, pl = 34, pr = 34, pt = 24, pb = 28;
+    const flows = idxs.map((i) => (rows[i] && rows[i].flow != null && !rows[i].anom) ? rows[i].flow : 0);
+    const prices = idxs.map((i) => rows[i] ? rows[i].px : 0).filter((p) => p > 0);
+    let maxF = Math.max(0, ...flows), minF = Math.min(0, ...flows);
+    if (maxF === 0 && minF === 0) maxF = 1;
+    const spanF = (maxF - minF) || 1;
+    const yF = (v) => pt + ((maxF - v) / spanF) * (H - pt - pb);
+    const zero = yF(0);
+    let pmax = Math.max(...prices), pmin = Math.min(...prices);
+    if (!isFinite(pmax)) { pmax = 1; pmin = 0; }
+    if (pmax === pmin) { pmax += 1; pmin -= 1; }
+    const yP = (v) => pt + ((pmax - v) / (pmax - pmin)) * (H - pt - pb);
+    const n = idxs.length;
+    const step = (W - pl - pr) / n;
+    const bw = Math.min(38, step * 0.5);
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '">';
+    svg += '<line x1="' + pl + '" y1="' + zero + '" x2="' + (W - pr) + '" y2="' + zero + '" stroke="rgba(255,255,255,.13)"/>';
+    flows.forEach((v, i) => {
+      const cx = pl + step * i + step / 2;
+      const top = Math.min(yF(v), zero), h = Math.max(1, Math.abs(yF(v) - zero));
+      const col = v >= 0 ? "#22c55e" : "#ef4444";
+      svg += '<rect x="' + (cx - bw/2) + '" y="' + top + '" width="' + bw + '" height="' + h + '" rx="2" fill="' + col + '" opacity=".55"><title>' +
+             esc(monthShort(MONTHS[idxs[i]])) + ' flow: ' + fmtFlow(v) + '</title></rect>';
+    });
+    const pts = idxs.map((mi2, i) => {
+      const cx = pl + step * i + step / 2;
+      const px = rows[mi2] ? rows[mi2].px : null;
+      return px == null ? null : cx + "," + yP(px);
+    }).filter(Boolean).join(" ");
+    svg += '<polyline points="' + pts + '" fill="none" stroke="#E5B93E" stroke-width="1.6" stroke-dasharray="3 2"/>';
+    idxs.forEach((mi2, i) => {
+      const cx = pl + step * i + step / 2;
+      const px = rows[mi2] ? rows[mi2].px : null;
+      if (px != null){
+        svg += '<circle cx="' + cx + '" cy="' + yP(px) + '" r="2.2" fill="#E5B93E"><title>Price ' +
+               esc(monthShort(MONTHS[mi2])) + ': ' + Math.round(px).toLocaleString("en-US") + '</title></circle>';
+      }
+      if (n <= 8 || i % 2 === 0 || i === n - 1){
+        svg += '<text x="' + cx + '" y="' + (H - 9) + '" text-anchor="middle" font-size="8" font-family="Consolas,monospace" fill="#888">' +
+               esc(monthShort(MONTHS[mi2])) + '</text>';
+      }
+    });
+    svg += '<text x="' + pl + '" y="' + (pt - 8) + '" font-size="8" font-family="Consolas,monospace" fill="#888">FLOW</text>';
+    svg += '<text x="' + (W - pr) + '" y="' + (pt - 8) + '" text-anchor="end" font-size="8" font-family="Consolas,monospace" fill="#E5B93E">PRICE</text>';
+    svg += '</svg>';
+    return svg;
+  }
+
+  function mixSVG(mix){
+    const vals = (mix || []).slice(0, 9);
+    const total = vals.reduce((s, v) => s + (v || 0), 0) || 1;
+    const r = 40, c = 2 * Math.PI * r, cx = 60, cy = 60;
+    let off = 0;
+    let svg = '<svg viewBox="0 0 120 120">';
+    for (let i = 0; i < vals.length; i++){
+      const frac = (vals[i] || 0) / total;
+      const len = frac * c;
+      svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + CATCOL[i] +
+             '" stroke-width="20" stroke-dasharray="' + len + ' ' + (c - len) +
+             '" stroke-dashoffset="' + (-off) + '" transform="rotate(-90 ' + cx + ' ' + cy + ')"><title>' +
+             CATS[i] + ': ' + (frac * 100).toFixed(1) + '%</title></circle>';
+      off += len;
+    }
+    svg += '<text x="60" y="58" text-anchor="middle" font-size="8" font-family="Consolas,monospace" fill="#888">OWNERSHIP</text>';
+    svg += '<text x="60" y="70" text-anchor="middle" font-size="8" font-family="Consolas,monospace" fill="#555">MIX</text>';
+    svg += '</svg>';
+    return svg;
+  }
+
+  /* ---------- render ---------- */
+  function renderChips(){
+    $("#monthChips").innerHTML = MONTHS.map((m, i) =>
+      '<button class="chip' + (i === mi ? " on" : "") + '" data-m="' + i + '">' + monthShort(m).toUpperCase() + '</button>'
+    ).join("");
+    document.querySelectorAll("#monthChips .chip").forEach((b) => {
+      b.onclick = () => { mi = +b.dataset.m; page = 1; render(); };
+    });
+  }
+
+  function renderKPIs(){
+    const cur = agg(ROWS, includeAnom);
+    const prev = PREVROWS.length ? agg(PREVROWS, includeAnom) : null;
+    const flowDelta = prev ? cur.net - prev.net : null;
+    const shareDelta = prev ? cur.share - prev.share : null;
+    const valid = ROWS.filter((r) => r.flow != null && (includeAnom || !r.anom));
+    const inflow = valid.filter((r) => r.flow > 0).sort((a,b) => b.flow - a.flow)[0];
+    const outflow = valid.filter((r) => r.flow < 0).sort((a,b) => a.flow - b.flow)[0];
+    const breadth = (cur.up + cur.dn) ? cur.up / (cur.up + cur.dn) * 100 : 0;
+    const flagged = ROWS.filter((r) => r.anom).length;
+
+    let ytd = 0;
+    for (let i = 1; i <= mi; i++) ytd += agg(compute(i), includeAnom).net;
+
+    const topCard = (label, r) => r
+      ? '<div class="kpi"><div class="k">' + label + '</div><div class="v sm">' + r.code +
+        ' <span class="' + cls(r.flow) + '">' + fmtFlow(r.flow) + '</span></div><div class="m">Δ ' +
+        sgn(r.dpct) + ' pp · foreign ' + pct(r.fp, 1) + '</div></div>'
+      : '<div class="kpi"><div class="k">' + label + '</div><div class="v muted">—</div><div class="m">' +
+        (mi > 0 ? 'no valid rows' : 'no prior snapshot') + '</div></div>';
+
+    const cards = [
+      '<div class="kpi"><div class="k">Net Foreign Flow · ' + monthShort(MONTHS[mi]).toUpperCase() + '</div>' +
+        '<div class="v ' + (mi > 0 ? cls(cur.net) : "muted") + '">' + (mi > 0 ? fmtFlow(cur.net) : "—") + '</div>' +
+        '<div class="m">' + (flowDelta == null ? "no prior snapshot" : "vs prior: " + fmtFlow(flowDelta)) +
+        (mi > 0 ? ' · ' + cur.valid + ' valid' : '') + '</div></div>',
+      '<div class="kpi"><div class="k">YTD ' + MONTHS[mi].slice(0,4) + ' · Net Foreign Flow</div>' +
+        '<div class="v ' + (mi > 0 ? cls(ytd) : "muted") + '">' + (mi > 0 ? fmtFlow(ytd) : "—") + '</div>' +
+        '<div class="m">' + (mi > 0 ? "cumulative through " + monthShort(MONTHS[mi]) : "no prior snapshot") + '</div></div>',
+      '<div class="kpi"><div class="k">Foreign Share of Mkt Cap</div>' +
+        '<div class="v">' + pct(cur.share) + '</div>' +
+        '<div class="m">' + (shareDelta == null ? "—" : sgn(shareDelta) + ' pp vs prior') + '</div></div>',
+      '<div class="kpi"><div class="k">Breadth · Inflow</div>' +
+        '<div class="v">' + (mi > 0 ? pct(breadth, 1) : "—") + '</div>' +
+        '<div class="m">' + (mi > 0 ? cur.up + ' up / ' + cur.dn + ' down' + (flagged ? ' · ' + flagged + ' flagged' : '') : 'no prior snapshot') + '</div></div>',
+      topCard("Top Inflow", inflow),
+      topCard("Top Outflow", outflow)
+    ];
+    $("#kpis").innerHTML = cards.join("");
+  }
+
+  function renderCharts(){
+    const labels = [], flows = [], shares = [];
+    for (let i = 0; i < N; i++){
+      const rows = (i === mi) ? ROWS : compute(i);
+      shares.push(agg(rows, includeAnom).share);
+      if (i > 0){ labels.push(monthShort(MONTHS[i])); flows.push(agg(rows, includeAnom).net); }
+    }
+    $("#flowChart").innerHTML = flows.length
+      ? barSVG(flows, labels)
+      : '<div class="empty">No prior month — select a later snapshot.</div>';
+    $("#shareChart").innerHTML = lineSVG(shares, MONTHS.map(monthShort));
+  }
+
+  function tabRows(){
+    let rows = includeAnom ? ROWS : ROWS.filter((r) => !r.anom);
+    if (tab === "accum") rows = rows.filter((r) => r.flow != null && r.flow > 0);
+    else if (tab === "distrib") rows = rows.filter((r) => r.flow != null && r.flow < 0);
+    else if (tab === "retail") rows = rows.filter((r) => r.rdp != null && r.rdp < -0.2);
+    else if (tab === "smart") rows = rows.filter((r) => r.smas != null && r.smas > 0.5);
+    if (q) rows = rows.filter((r) => r.code.indexOf(q) >= 0);
+    return rows;
+  }
+
+  function sortVal(r, key){
+    if (key === "code") return r.code;
+    if (key === "signal") return r.smas == null ? -999 : r.smas;
+    const v = r[key];
+    return v == null ? -Infinity : v;
+  }
+
+  function compareRows(a, b){
+    const av = sortVal(a, sortKey), bv = sortVal(b, sortKey);
+    if (typeof av === "string" || typeof bv === "string") return String(av).localeCompare(String(bv)) * sortDir;
+    return (av - bv) * sortDir;
+  }
+
+  function renderTable(){
+    const rows = tabRows();
+    rows.sort(compareRows);
+    const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+    if (page > pages) page = pages;
+    const slice = rows.slice((page - 1) * PAGE, page * PAGE);
+
+    $("#screenSub").textContent = rows.length + " of " + ROWS.length + " equities · " +
+      ROWS.filter((r) => r.anom).length + " flagged (CA / reclass)" +
+      (includeAnom ? " included" : " hidden") + " · as of " + MONTHS[mi];
+
+    $("#tbody").innerHTML = slice.length ? slice.map((r) => {
+      const sig = signalOf(r);
+      const flag = r.ca ? '<span class="flag ca">CA</span>' : (r.anom ? '<span class="flag re">RECLASS</span>' : '');
+      return '<tr data-code="' + r.code + '">' +
+        '<td class="l"><span class="tick">' + r.code + '</span>' + flag + '</td>' +
+        '<td class="num">Rp ' + Math.round(r.px).toLocaleString("en-US") + '</td>' +
+        '<td class="num">' + fmtIDR(r.mcap) + '</td>' +
+        '<td class="num ' + cls(r.flow) + '">' + fmtFlow(r.flow) + '</td>' +
+        '<td class="num ' + cls(r.dpct) + '">' + sgn(r.dpct) + ' pp</td>' +
+        '<td class="num">' + pct(r.fp) + '</td>' +
+        '<td class="num ' + (r.rdp == null ? 'muted' : (r.rdp < 0 ? 'pos' : 'neg')) + '">' + sgn(r.rdp) + ' pp</td>' +
+        '<td class="num ' + cls(r.smas) + '">' + sgn(r.smas) + '</td>' +
+        '<td><span class="sig ' + sig[1] + '">' + sig[0] + '</span></td>' +
+      '</tr>';
+    }).join("") : '<tr><td colspan="9" class="empty">No rows match this filter.</td></tr>';
+
+    $("#pager").innerHTML =
+      '<span>' + (rows.length ? ((page - 1) * PAGE + 1) + "–" + Math.min(page * PAGE, rows.length) : 0) +
+      ' of ' + rows.length + '</span>' +
+      '<span style="display:flex;gap:6px">' +
+        '<button class="pbtn" id="prevPg" ' + (page <= 1 ? "disabled" : "") + '>PREV</button>' +
+        '<span style="align-self:center">PAGE ' + page + ' / ' + pages + '</span>' +
+        '<button class="pbtn" id="nextPg" ' + (page >= pages ? "disabled" : "") + '>NEXT</button>' +
+      '</span>';
+    const prev = $("#prevPg"), next = $("#nextPg");
+    if (prev) prev.onclick = () => { page--; renderTable(); };
+    if (next) next.onclick = () => { page++; renderTable(); };
+
+    document.querySelectorAll("#tbody tr[data-code]").forEach((tr) => {
+      tr.onclick = () => openDrawer(tr.dataset.code);
+    });
+    document.querySelectorAll("thead th").forEach((th) => {
+      const key = th.dataset.key;
+      const ar = th.querySelector(".ar");
+      if (ar) ar.remove();
+      th.innerHTML = th.innerHTML.replace(/<span class="ar">.*?<\/span>/, "");
+      if (key === sortKey) th.insertAdjacentHTML("beforeend", '<span class="ar">' + (sortDir > 0 ? "▲" : "▼") + '</span>');
+    });
+  }
+
+  function renderTabs(){
+    const defs = [["all","ALL"],["accum","ACCUMULATION"],["distrib","DISTRIBUTION"],["retail","RETAIL EXIT"],["smart","SMART MONEY"]];
+    $("#tabs").innerHTML = defs.map((d) =>
+      '<button class="tab' + (tab === d[0] ? " on" : "") + '" data-t="' + d[0] + '">' + d[1] + '</button>'
+    ).join("");
+    document.querySelectorAll("#tabs .tab").forEach((b) => {
+      b.onclick = () => { tab = b.dataset.t; page = 1; renderTabs(); renderTable(); };
+    });
+  }
+
+  function renderDrawer(){
+    if (!selected) return;
+    const r = ROWS.find((x) => x.code === selected);
+    if (!r){
+      $("#drawer").innerHTML = '<div class="empty">Ticker not found in this snapshot.</div>';
+      return;
+    }
+    const sig = signalOf(r);
+    const flag = r.ca ? '<span class="flag ca">CA</span>' : (r.anom ? '<span class="flag re">RECLASS</span>' : '');
+    const rowsAll = compute(mi);
+    const hist = MONTHS.map((m, i) => {
+      const x = rowsAll.find((y) => y.code === r.code);
+      return x ? { sec: x.sec, f: x.f, px: x.px, flow: x.flow, anom: x.anom } : { sec: 0, f: 0, px: 0, flow: null, anom: false };
+    });
+    const mix = r.mix || [];
+    const total = mix.reduce((s, v) => s + (v || 0), 0) || 1;
+    const prevMix = r.prevMix || null;
+    const mixRows = CATS.map((name, i) => {
+      const v = mix[i] || 0;
+      const p = total ? v / total * 100 : 0;
+      let dp = null;
+      if (prevMix){
+        const pt = prevMix.reduce((s, x) => s + (x || 0), 0) || 1;
+        dp = p - ((prevMix[i] || 0) / pt * 100);
+      }
+      return { name: name, p: p, dp: dp, i: i };
+    }).sort((a,b) => b.p - a.p);
+
+    let note = "";
+    if (r.ca) note = '<div class="note"><b>CA flag:</b> share count changed between snapshots (split / rights / other corporate action). Month flow is suppressed from aggregates.</div>';
+    else if (r.anom) note = '<div class="note"><b>RECLASS flag:</b> foreign ownership moved ' + sgn(r.dpct) + ' pp in one month (≥ 10 pp). Likely reclassification or corporate action, excluded from aggregates by default.</div>';
+
+    const sigText = r.flow == null ? "No prior snapshot for this instrument." :
+      "Score " + sgn(r.smas) + " = Δforeign " + sgn(r.dpct) + " pp + Δlocal MF + Δlocal pension − Δretail. " +
+      "Signal thresholds: STRONG ACCUM > +1.5 & retail exiting; ACCUM > +0.5; HOLD between; DISTRIB < −0.5; STRONG DISTRIB < −1.0 & retail entering.";
+
+    $("#drawer").innerHTML =
+      '<div class="dh"><div><div class="dtick">' + r.code + '</div>' +
+        '<div class="dsub">EQUITY · ' + MONTHS[mi] + ' snapshot</div></div>' +
+        '<button class="xbtn" id="drawerX">×</button></div>' +
+      '<div class="drow"><span class="sig ' + sig[1] + '">' + sig[0] + '</span>' + flag +
+        '<span class="tag gold">' + pct(r.fp) + ' FOREIGN</span></div>' +
+      note +
+      '<div class="dstats">' +
+        '<div class="dstat"><div class="k">Price</div><div class="v">Rp ' + Math.round(r.px).toLocaleString("en-US") + '</div></div>' +
+        '<div class="dstat"><div class="k">Market Cap</div><div class="v">' + fmtIDR(r.mcap) + '</div></div>' +
+        '<div class="dstat"><div class="k">Δ Foreign</div><div class="v ' + cls(r.flow) + '">' + fmtFlow(r.flow) + '</div></div>' +
+        '<div class="dstat"><div class="k">Δ Foreign pp</div><div class="v ' + cls(r.dpct) + '">' + sgn(r.dpct) + ' pp</div></div>' +
+      '</div>' +
+      '<div class="inner"><div class="ih">Ownership Split · Foreign vs Local</div>' +
+        '<div class="ib">' + splitSVG(hist) + '</div>' +
+        '<div class="legend"><span><i style="background:#E5B93E"></i>Foreign %</span><span><i style="background:#3f3f46"></i>Local %</span></div></div>' +
+      '<div class="inner"><div class="ih">Monthly Foreign Flow vs Price</div>' +
+        '<div class="ib">' + flowPriceSVG(hist) + '</div></div>' +
+      '<div class="inner"><div class="ih">Latest Ownership Mix</div>' +
+        '<div class="mix">' + mixSVG(mix) +
+          '<div class="mixlist">' + mixRows.map((m) =>
+            '<div class="r"><span><i style="display:inline-block;width:7px;height:7px;border-radius:2px;background:' +
+            CATCOL[m.i] + ';margin-right:5px"></i>' + m.name + '</span><span>' + m.p.toFixed(2) + '%</span></div>'
+          ).join("") + '</div></div></div>' +
+      '<div class="inner"><div class="ih">Category Breakdown · latest vs prior</div>' +
+        '<div class="ib" style="padding:0"><table class="bt"><thead><tr><th>Category</th><th>Share</th><th>Δ pp</th></tr></thead><tbody>' +
+          mixRows.map((m) =>
+            '<tr><td>' + m.name + '</td><td>' + m.p.toFixed(2) + '%</td><td class="' +
+            (m.dp == null ? "muted" : cls(m.dp)) + '">' + (m.dp == null ? "—" : sgn(m.dp) + ' pp') + '</td></tr>'
+          ).join("") +
+        '</tbody></table></div></div>' +
+      '<div class="sigexp">' + sigText + '</div>';
+
+    $("#drawerX").onclick = closeDrawer;
+  }
+
+  function openDrawer(code){
+    selected = code;
+    renderDrawer();
+    $("#drawer").classList.add("open");
+    $("#dbg").classList.add("open");
+    $("#drawer").setAttribute("aria-hidden", "false");
+    try { history.replaceState(null, "", "#" + code); } catch (e) {}
+  }
+  function closeDrawer(){
+    $("#drawer").classList.remove("open");
+    $("#dbg").classList.remove("open");
+    $("#drawer").setAttribute("aria-hidden", "true");
+    selected = null;
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  }
+
+  function render(){
+    ROWS = compute(mi);
+    PREVROWS = mi > 0 ? compute(mi - 1) : [];
+    $("#snapCount").textContent = N;
+    $("#footSnaps").textContent = N;
+    $("#through").textContent = "as of " + MONTHS[mi];
+    renderChips();
+    renderKPIs();
+    renderCharts();
+    renderTable();
+    if (selected) renderDrawer();
+  }
+
+  /* ---------- events ---------- */
+  $("#anomToggle").onchange = (e) => { includeAnom = e.target.checked; render(); };
+  $("#search").oninput = (e) => { q = e.target.value.trim().toUpperCase(); page = 1; renderTable(); };
+  $("#dbg").onclick = closeDrawer;
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+  document.querySelectorAll("thead th").forEach((th) => {
+    th.onclick = () => {
+      const key = th.dataset.key;
+      if (sortKey === key) sortDir = -sortDir;
+      else { sortKey = key; sortDir = key === "code" ? 1 : -1; }
+      page = 1;
+      renderTable();
+    };
+  });
+  $("#csvBtn").onclick = () => {
+    const rows = tabRows().slice().sort(compareRows);
+    const head = ["ticker","price","market_cap","foreign_flow_idr","foreign_delta_pp","foreign_pct","retail_delta_pp","score","signal","flag"];
+    const lines = [head.join(",")];
+    rows.forEach((r) => {
+      const sig = signalOf(r);
+      lines.push([r.code, Math.round(r.px), Math.round(r.mcap),
+        r.flow == null ? "" : Math.round(r.flow),
+        r.dpct == null ? "" : r.dpct.toFixed(4),
+        r.fp.toFixed(4),
+        r.rdp == null ? "" : r.rdp.toFixed(4),
+        r.smas == null ? "" : r.smas.toFixed(4),
+        '"' + sig[0] + '"',
+        r.ca ? "CA" : r.anom ? "RECLASS" : ""
+      ].join(","));
+    });
+    const blob = new Blob([lines.join("\n")], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "ksei_foreign_flow_" + MONTHS[mi] + ".csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  renderTabs();
+  render();
+
+  (function deepLink(){
+    let code = "";
+    try { code = new URLSearchParams(location.search).get("code") || ""; } catch (e) {}
+    if (!code) code = (location.hash || "").replace(/^#/, "");
+    code = decodeURIComponent(code).toUpperCase().trim();
+    if (code && D.tickers.some((a) => a[0] === code)) openDrawer(code);
+  })();
+})();
+</script>
+</body>
+</html>
