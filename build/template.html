@@ -1691,7 +1691,7 @@
     const years = rangeYears();
     yearEl.innerHTML = '<option value="">Year</option>' + years.map((y) => '<option value="' + y + '">' + y + '</option>').join("");
     yearEl.value = year;
-    const months = year ? rangeMonthsForYear(year) : RANGE_MONTHS;
+    const months = RANGE_MONTHS;
     const minMonth = kind === "to" && range.start ? range.start.slice(0, 7) : "";
     monthEl.innerHTML = '<option value="">Month</option>' + months.map((m) => {
       const value = m.slice(5, 7);
@@ -2100,7 +2100,10 @@
         renderWeeklyStatus();
         await loadWeekly();
       }
-      else if (range.loaded) renderRange();
+      else if (next === "range"){
+        fillRangeSelectors();
+        if (range.loaded) renderRange();
+      }
     } catch (e) {
       if (e.message === "Unauthorized") return;
       $("#viewMeta").textContent = "DATA ERROR · " + e.message;
