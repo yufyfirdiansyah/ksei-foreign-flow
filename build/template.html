@@ -229,6 +229,21 @@
   .partial{color:var(--gold);border:1px solid rgba(229,185,62,.4);border-radius:999px;
     padding:2px 7px;font-family:var(--mono);font-size:7.5px;font-weight:700;letter-spacing:.04em}
   .lockline{color:var(--dim);font-family:var(--mono);font-size:8.5px;margin-top:9px}
+  .range-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px}
+  .range-controls label{font-family:var(--mono);font-size:8.5px;color:var(--dim);letter-spacing:.06em}
+  .range-controls select{background:#0a0a0d;border:1px solid var(--line);color:var(--txt);border-radius:7px;
+    padding:6px 9px;font:inherit;font-size:10px;font-family:var(--mono);outline:none;min-width:122px}
+  .range-controls select:focus{border-color:rgba(229,185,62,.5)}
+  .range-controls .rspacer{margin-left:auto}
+  .range-controls .btn.on{background:var(--gold);border-color:var(--gold);color:#09090b;font-weight:700}
+  .range-chart-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 14px 0}
+  .range-chart-head .rlabel{font-family:var(--mono);font-size:8px;color:var(--dim);letter-spacing:.08em;margin-right:2px}
+  .range-chart-head button{background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:999px;
+    padding:4px 10px;font:inherit;font-size:8.5px;font-family:var(--mono);letter-spacing:.05em;cursor:pointer}
+  .range-chart-head button:hover{color:var(--bright)}
+  .range-chart-head button.on{background:var(--gold);border-color:var(--gold);color:#09090b;font-weight:700}
+  .range-chart-head .rsep{width:1px;height:16px;background:var(--line);margin:0 4px}
+  .range-note{padding:0 14px 8px;font-family:var(--mono);font-size:8px;color:var(--dim)}
   @media (max-width:1000px){
     .plots{grid-template-columns:1fr}
     .mini-grid{grid-template-columns:1fr}
@@ -279,6 +294,7 @@
     <button type="button" data-view="monthly" class="on">MONTHLY</button>
     <button type="button" data-view="daily">DAILY</button>
     <button type="button" data-view="weekly">WEEKLY</button>
+    <button type="button" data-view="range">RANGE</button>
     <span class="vmeta" id="viewMeta">PUBLIC · MONTHLY OWNERSHIP</span>
   </nav>
 
@@ -327,7 +343,7 @@
             <th class="l" data-key="code">Ticker</th>
             <th data-key="px">Price</th>
             <th data-key="mcap">Mkt Cap</th>
-            <th data-key="flow">Δ Foreign (Rp)</th>
+            <th data-key="flow">Δ Foreign (IDR)</th>
             <th data-key="dpct">Δ Foreign (pp)</th>
             <th data-key="fp">Foreign %</th>
             <th data-key="rdp">Retail Δ (pp)</th>
@@ -465,6 +481,82 @@
     </div>
   </section>
 
+  <section id="view-range" hidden>
+    <div class="statusbar" id="rangeStatus">Select a start and end date to explore a range.</div>
+    <section class="panel">
+      <div class="ph">
+        <div><div class="pt">Range Explorer</div><div class="ps">Date to date · aggregation and weekly view</div></div>
+      </div>
+      <div class="range-controls">
+        <label for="rangeStart">FROM</label>
+        <select id="rangeStart"></select>
+        <label for="rangeEnd">TO</label>
+        <select id="rangeEnd"></select>
+        <button type="button" class="btn" id="rangeApply">APPLY</button>
+        <span class="rspacer"></span>
+        <span class="rlabel">BUCKET</span>
+        <button type="button" id="rangeBucketDay" class="btn on">DAILY</button>
+        <button type="button" id="rangeBucketWeek" class="btn">WEEKLY</button>
+        <button type="button" class="btn" id="rangeLogout">LOCK</button>
+      </div>
+    </section>
+
+    <div id="rangeContent" hidden>
+      <section class="kpis" id="rangeKpis"></section>
+
+      <section class="panel" style="margin-top:10px">
+        <div class="ph">
+          <div><div class="pt">Foreign Buy vs Sell</div><div class="ps" id="rangeChartSub">—</div></div>
+          <div class="range-chart-head">
+            <span class="rlabel">SERIES</span>
+            <button type="button" id="rangeBuyToggle" class="on">BUY</button>
+            <button type="button" id="rangeSellToggle" class="on">SELL</button>
+            <span class="rsep"></span>
+            <span class="rlabel">UNIT</span>
+            <button type="button" id="rangeIdrToggle" class="on">IDR</button>
+            <button type="button" id="rangeSharesToggle">SHARES</button>
+          </div>
+        </div>
+        <div class="chartbox" id="rangeChart"></div>
+        <div class="range-note" id="rangeChartNote"></div>
+      </section>
+
+      <section class="panel tablepanel">
+        <div class="ph">
+          <div><div class="pt">Range Aggregation</div><div class="ps" id="rangeSub">—</div></div>
+          <div class="tools">
+            <div class="searchbox">
+              <svg class="sicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="text" id="rangeSearch" placeholder="Search ticker or name..." aria-label="Search range ticker" autocomplete="off" spellcheck="false" />
+            </div>
+            <button type="button" class="btn" id="rangeCsv">EXPORT CSV</button>
+          </div>
+        </div>
+        <div class="tblwrap">
+          <table class="dtable">
+            <thead>
+              <tr>
+                <th class="l" data-rsort="code">Ticker</th>
+                <th class="l" data-rsort="name">Name</th>
+                <th data-rsort="buy_value">Buy (IDR)</th>
+                <th data-rsort="sell_value">Sell (IDR)</th>
+                <th data-rsort="net_value">Net (IDR)</th>
+                <th data-rsort="buy_shares">Buy Shares</th>
+                <th data-rsort="sell_shares">Sell Shares</th>
+                <th data-rsort="net_shares">Net Shares</th>
+                <th data-rsort="days">Days</th>
+              </tr>
+            </thead>
+            <tbody id="rangeTbody"></tbody>
+          </table>
+        </div>
+        <div class="pager" id="rangePager"></div>
+      </section>
+    </div>
+  </section>
+
   <footer>
     <div id="footTag">IDX/BEI Foreign Flow · yufy.info · public dashboard · updated monthly</div>
   </footer>
@@ -508,12 +600,12 @@
   }
   function fmtIDR(v){
     if (v == null || isNaN(v)) return "—";
-    return (v < 0 ? "-" : "") + "Rp " + absIDR(Math.abs(v));
+    return (v < 0 ? "-" : "") + "IDR " + absIDR(Math.abs(v));
   }
   function fmtFlow(v){
     if (v == null || isNaN(v)) return "—";
-    if (v === 0) return "Rp 0";
-    return (v > 0 ? "+" : "−") + "Rp " + absIDR(Math.abs(v));
+    if (v === 0) return "IDR 0";
+    return (v > 0 ? "+" : "−") + "IDR " + absIDR(Math.abs(v));
   }
   function sgn(v, d){
     if (v == null || isNaN(v)) return "—";
@@ -866,7 +958,7 @@
       const flag = r.ca ? '<span class="flag ca">CA</span>' : (r.anom ? '<span class="flag re">RECLASS</span>' : '');
       return '<tr data-code="' + r.code + '">' +
         '<td class="l"><span class="tick">' + r.code + '</span>' + flag + '</td>' +
-        '<td class="num">Rp ' + Math.round(r.px).toLocaleString("en-US") + '</td>' +
+        '<td class="num">IDR ' + Math.round(r.px).toLocaleString("en-US") + '</td>' +
         '<td class="num">' + fmtIDR(r.mcap) + '</td>' +
         '<td class="num ' + cls(r.flow) + '">' + fmtFlow(r.flow) + '</td>' +
         '<td class="num ' + cls(r.dpct) + '">' + sgn(r.dpct) + ' pp</td>' +
@@ -956,7 +1048,7 @@
         '<span class="tag gold">' + pct(r.fp) + ' FOREIGN</span></div>' +
       note +
       '<div class="dstats">' +
-        '<div class="dstat"><div class="k">Price</div><div class="v">Rp ' + Math.round(r.px).toLocaleString("en-US") + '</div></div>' +
+        '<div class="dstat"><div class="k">Price</div><div class="v">IDR ' + Math.round(r.px).toLocaleString("en-US") + '</div></div>' +
         '<div class="dstat"><div class="k">Market Cap</div><div class="v">' + fmtIDR(r.mcap) + '</div></div>' +
         '<div class="dstat"><div class="k">Δ Foreign</div><div class="v ' + cls(r.flow) + '">' + fmtFlow(r.flow) + '</div></div>' +
         '<div class="dstat"><div class="k">Δ Foreign pp</div><div class="v ' + cls(r.dpct) + '">' + sgn(r.dpct) + ' pp</div></div>' +
@@ -1070,15 +1162,20 @@
   const TOKEN_KEY = "ksei_dash_token";
   const ROLE_KEY = "ksei_dash_role";
   const PAGE = 50;
-  const VISIBLE_START = "2026-12-04";
   const WEEKLY_MONTH = "2026-12";
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
 
   let currentView = "monthly";
   let meta = null;
+  let weekOptions = null;
   const daily = { date: "", rows: [], summary: null, q: "", sortKey: "net_value", sortDir: -1, page: 1 };
-  const weekly = { month: WEEKLY_MONTH, week: 1, rows: [], summary: null, q: "", sortKey: "net_value", sortDir: -1, page: 1, complete: false };
+  const weekly = { month: WEEKLY_MONTH, week: 0, rows: [], summary: null, q: "", sortKey: "net_value", sortDir: -1, page: 1, status: "future", complete: false, inProgress: false };
+  const range = {
+    start: "", end: "", bucket: "day", buy: true, sell: true, unit: "idr",
+    series: [], rows: [], summary: null, coverage: null, q: "",
+    sortKey: "net_value", sortDir: -1, page: 1, loaded: false
+  };
 
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
   const norm = (v) => String(v || "").toUpperCase().replace(/\.JK\b/g, "").replace(/[^A-Z0-9]/g, "");
@@ -1096,7 +1193,7 @@
   function money(v, signed){
     if (v == null || isNaN(v)) return "—";
     const a = Math.abs(Number(v));
-    return (v < 0 ? "-" : (signed && v > 0 ? "+" : "")) + "Rp " + fmtNum(a);
+    return (v < 0 ? "-" : (signed && v > 0 ? "+" : "")) + "IDR " + fmtNum(a);
   }
   function shares(v){ return v == null || isNaN(v) ? "—" : fmtNum(Number(v)); }
 
@@ -1123,6 +1220,7 @@
     $("#authGate").hidden = false;
     $("#view-daily").hidden = true;
     $("#view-weekly").hidden = true;
+    $("#view-range").hidden = true;
     if (message) $("#authMsg").textContent = message;
     setTimeout(() => { try { $("#authPassword").focus(); } catch (e) {} }, 30);
   }
@@ -1141,10 +1239,19 @@
   }
 
   function weeklyStatusLine(){
-    if (!weekly.complete){
-      return "<b>WEEKLY EMPTY</b> · waiting for first complete week · <b>" + WEEKLY_MONTH + " W" + weekly.week + "</b>";
+    const label = WEEKLY_MONTH + " W" + weekly.week;
+    if (weekly.inProgress){
+      return '<b>IN PROGRESS</b> · ' + label + ' · <b>' + (weekly.days || 0) + "/" +
+        (weekly.expected || 0) + " days</b> · provisional";
     }
-    return "<b>CURRENT</b> · " + WEEKLY_MONTH + " W" + weekly.week + " complete · <b>" +
+    if (weekly.status === "future"){
+      return "<b>NOT STARTED</b> · " + label;
+    }
+    if (!weekly.complete){
+      return "<b>INCOMPLETE</b> · " + label + " · <b>" + (weekly.days || 0) + "/" +
+        (weekly.expected || 0) + " days</b>";
+    }
+    return "<b>CURRENT</b> · " + label + " complete · <b>" +
       (weekly.days || 0) + "/" + (weekly.expected || 0) + " days</b>";
   }
 
@@ -1162,28 +1269,38 @@
     el.classList.toggle("ok", !!weekly.complete);
   }
 
-  function weekMax(month){
-    if (!/^\d{4}-\d{2}$/.test(month)) return 5;
-    const y = Number(month.slice(0, 4)), m = Number(month.slice(5, 7));
-    return Math.ceil(new Date(y, m, 0).getDate() / 7);
+  function shortDate(value){
+    const M = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    return Number(value.slice(8, 10)) + " " + M[Number(value.slice(5, 7)) - 1];
   }
 
   function fillWeeks(){
-    const max = weekMax(weekly.month);
-    if (!weekly.week || weekly.week > max) weekly.week = 1;
-    $("#weeklyWeek").innerHTML = Array.from({ length: max }, (_, i) =>
-      '<option value="' + (i + 1) + '"' + (weekly.week === i + 1 ? " selected" : "") + '>W' + (i + 1) + '</option>'
-    ).join("");
+    const weeks = (weekOptions && weekOptions.weeks) || [];
+    if (!weeks.length){
+      weekly.week = 1;
+      $("#weeklyWeek").innerHTML = '<option value="1" selected>W1</option>';
+      return;
+    }
+    if (!weeks.some((w) => w.week_no === weekly.week)){
+      const candidates = weeks.filter((w) => w.status === "complete" || (w.status === "in_progress" && w.days > 0));
+      weekly.week = (candidates[candidates.length - 1] || weeks[0]).week_no;
+    }
+    $("#weeklyWeek").innerHTML = weeks.map((w) => {
+      const label = "W" + w.week_no + " · " + shortDate(w.week_start) + "–" + shortDate(w.week_end) +
+        (w.status === "in_progress" ? " · IN PROGRESS" : "");
+      return '<option value="' + w.week_no + '"' + (weekly.week === w.week_no ? " selected" : "") + '>' + label + '</option>';
+    }).join("");
   }
 
   function fillSelectors(){
     const s = meta.status || {};
     const dates = ((meta.dates && meta.dates.dates) || []).filter((r) => r.status === "ok");
-    const visibleDates = dates.filter((r) => r.date >= VISIBLE_START);
+    const currentMonth = (s.today || s.last_date || "").slice(0, 7);
+    const visibleDates = dates.filter((r) => r.date.slice(0, 7) === currentMonth);
     const okDates = visibleDates.map((r) => r.date);
     const byDate = new Map(visibleDates.map((r) => [r.date, r]));
     if (!daily.date || !okDates.includes(daily.date)) {
-      daily.date = (s.last_date && s.last_date >= VISIBLE_START) ? s.last_date : (okDates[0] || "");
+      daily.date = (s.last_date && s.last_date.slice(0, 7) === currentMonth) ? s.last_date : (okDates[0] || "");
     }
     $("#dailyDate").innerHTML = okDates.length
       ? okDates.map((d) => '<option value="' + d + '"' + (d === daily.date ? " selected" : "") + '>' +
@@ -1191,17 +1308,21 @@
       : '<option value="">No data</option>';
 
     weekly.month = WEEKLY_MONTH;
-    const last = s.last_date || "";
-    if (last.slice(0, 7) === WEEKLY_MONTH) {
-      weekly.week = Math.min(weekMax(WEEKLY_MONTH), Math.ceil(Number(last.slice(8, 10)) / 7)) || 1;
-    }
     $("#weeklyMonth").innerHTML = '<option value="' + WEEKLY_MONTH + '" selected>' + WEEKLY_MONTH + '</option>';
     fillWeeks();
+    fillRangeSelectors();
   }
 
   async function loadMeta(force){
     if (meta && !force) return meta;
     const [status, dates] = await Promise.all([api("/api/status"), api("/api/dates")]);
+    let options = null;
+    try {
+      options = await api("/api/week-options?month=" + WEEKLY_MONTH);
+    } catch (e) {
+      if (e.message === "Unauthorized") throw e;
+    }
+    weekOptions = options;
     meta = { status, dates };
     fillSelectors();
     renderStatus();
@@ -1274,7 +1395,7 @@
       tbody.innerHTML = slice.map((r) =>
         '<tr><td class="l tick">' + esc(r.code) + '</td>' +
         '<td class="l">' + esc(r.name || "") + '</td>' +
-        '<td class="num">Rp ' + Math.round(Number(r.close) || 0).toLocaleString("en-US") + '</td>' +
+        '<td class="num">IDR ' + Math.round(Number(r.close) || 0).toLocaleString("en-US") + '</td>' +
         '<td class="num">' + shares(r.foreign_buy) + '</td>' +
         '<td class="num">' + shares(r.foreign_sell) + '</td>' +
         '<td class="num ' + cls(r.foreign_net) + '">' + shares(r.foreign_net) + '</td>' +
@@ -1324,11 +1445,13 @@
 
   function renderWeekly(){
     renderWeeklyStatus();
-    if (!weekly.complete){
+    const visible = (weekly.complete || weekly.inProgress) && weekly.rows.length > 0;
+    if (!visible){
       $("#weeklyContent").hidden = true;
       $("#weeklyEmpty").hidden = false;
-      $("#weeklyEmpty").textContent = "Weekly data will appear after " + WEEKLY_MONTH + " W" + weekly.week +
-        " is complete" + (weekly.start ? " (" + weekly.start + " to " + weekly.end + ")" : "") + ".";
+      $("#weeklyEmpty").textContent = weekly.status === "future"
+        ? "This week has not started yet."
+        : "No data available for this week.";
       return;
     }
     $("#weeklyEmpty").hidden = true;
@@ -1341,13 +1464,14 @@
       ["Foreign Net Shares", shares(sm.total_net), cls(sm.total_net), "buy - sell"],
       ["Foreign Buy", shares(sm.total_buy), "", "shares"],
       ["Foreign Sell", shares(sm.total_sell), "", "shares"],
-      ["Coverage", (weekly.days || 0) + " / " + (weekly.expected || 0) + " days", "", "complete week"]
+      ["Coverage", (weekly.days || 0) + " / " + (weekly.expected || 0) + " days", weekly.inProgress ? "neu" : "", weekly.inProgress ? "IN PROGRESS" : "complete week"]
     ]);
     renderMini("#weeklyIn", topIn);
     renderMini("#weeklyOut", topOut);
     $("#weeklySub").textContent = weekly.rows.length + " stocks · " + weekly.month + " W" + weekly.week +
       " · " + (weekly.start || "—") + " to " + (weekly.end || "—") + " · " +
-      (weekly.days || 0) + "/" + (weekly.expected || 0) + " days";
+      (weekly.days || 0) + "/" + (weekly.expected || 0) + " days · " +
+      (weekly.inProgress ? "IN PROGRESS" : "COMPLETE");
     renderTable("weekly");
   }
 
@@ -1387,6 +1511,8 @@
       weekly.days = j.days || 0;
       weekly.expected = j.expected_days || 0;
       weekly.complete = !!j.complete;
+      weekly.inProgress = !!j.in_progress;
+      weekly.status = j.status || (j.complete ? "complete" : (j.in_progress ? "in_progress" : "partial"));
       weekly.start = j.week_start || "";
       weekly.end = j.week_end || "";
       weekly.page = 1;
@@ -1394,10 +1520,278 @@
     } catch (e) {
       if (e.message !== "Unauthorized"){
         weekly.complete = false;
+        weekly.inProgress = false;
+        weekly.status = "partial";
         renderWeekly();
         $("#weeklyEmpty").textContent = "Could not load " + month + " W" + week + ": " + e.message;
       }
     }
+  }
+
+
+  function monthComplete(month, rows){
+    const by = new Map(rows.map((r) => [r.date, r.status]));
+    const year = Number(month.slice(0, 4)), mon = Number(month.slice(5, 7));
+    let d = new Date(Date.UTC(year, mon - 1, 1));
+    while (d.getUTCMonth() === mon - 1){
+      const day = d.getUTCDay();
+      if (day >= 1 && day <= 5){
+        const key = d.toISOString().slice(0, 10);
+        if (by.get(key) !== "ok" && by.get(key) !== "no_data") return false;
+      }
+      d.setUTCDate(d.getUTCDate() + 1);
+    }
+    return true;
+  }
+
+  function fillRangeSelectors(){
+    if (!meta) return;
+    const rows = ((meta.dates && meta.dates.dates) || []);
+    const currentMonth = ((meta.status && meta.status.today) || "").slice(0, 7);
+    const months = new Set();
+    rows.forEach((r) => months.add(r.date.slice(0, 7)));
+    const allowed = new Set([...months].filter((m) => m === currentMonth || monthComplete(m, rows)));
+    const dates = rows.filter((r) => r.status === "ok" && allowed.has(r.date.slice(0, 7))).map((r) => r.date).sort();
+    if (range.start && !dates.includes(range.start)) range.start = "";
+    if (range.end && !dates.includes(range.end)) range.end = "";
+    const blank = '<option value="">Select date</option>';
+    $("#rangeStart").innerHTML = blank + dates.map((d) => '<option value="' + d + '"' + (d === range.start ? " selected" : "") + '>' + d + '</option>').join("");
+    $("#rangeEnd").innerHTML = blank + dates.map((d) => '<option value="' + d + '"' + (d === range.end ? " selected" : "") + '>' + d + '</option>').join("");
+    if (!dates.length){
+      $("#rangeStart").innerHTML = '<option value="">No data</option>';
+      $("#rangeEnd").innerHTML = '<option value="">No data</option>';
+    }
+  }
+
+  function setRangeStatus(text, ok){
+    const el = $("#rangeStatus");
+    el.innerHTML = text;
+    el.classList.toggle("ok", !!ok);
+  }
+
+  function setRangeToggles(){
+    $("#rangeBuyToggle").classList.toggle("on", range.buy);
+    $("#rangeSellToggle").classList.toggle("on", range.sell);
+    $("#rangeIdrToggle").classList.toggle("on", range.unit === "idr");
+    $("#rangeSharesToggle").classList.toggle("on", range.unit === "shares");
+    $("#rangeBucketDay").classList.toggle("on", range.bucket === "day");
+    $("#rangeBucketWeek").classList.toggle("on", range.bucket === "week");
+  }
+
+  function rangeValue(row, metric){
+    return range.unit === "idr" ? Number(row[metric + "_value"] || 0) : Number(row[metric + "_shares"] || 0);
+  }
+
+  function rangeAxis(v){
+    const n = Number(v) || 0;
+    const a = Math.abs(n);
+    const label = a >= 1e12 ? (a / 1e12).toFixed(1) + "T"
+      : a >= 1e9 ? (a / 1e9).toFixed(1) + "B"
+      : a >= 1e6 ? (a / 1e6).toFixed(1) + "M"
+      : a >= 1e3 ? (a / 1e3).toFixed(1) + "K" : a.toFixed(0);
+    return (n < 0 ? "-" : "") + (range.unit === "idr" ? "IDR " + label : label);
+  }
+
+  function rangeTooltip(s){
+    const status = s.status === "in_progress" ? "IN PROGRESS" : "COMPLETE";
+    return s.label + " ? " + status + "\nBUY " + money(s.buy_value, true) + " / " + shares(s.buy_shares) + " shares" +
+      "\nSELL " + money(s.sell_value, true) + " / " + shares(s.sell_shares) + " shares" +
+      "\nNET " + money(s.net_value, true);
+  }
+
+  function renderRangeChart(){
+    const el = $("#rangeChart");
+    $("#rangeChartSub").textContent = range.bucket.toUpperCase() + " ? " + range.unit.toUpperCase() + " ? " +
+      range.series.length + " points";
+    $("#rangeChartNote").textContent = range.bucket === "day"
+      ? (range.series.length ? "Daily points across the selected range." : "")
+      : (range.series.some((s) => s.status === "in_progress")
+        ? "Hollow dot = week in progress (partial data, not counted as a complete week)."
+        : (range.series.length ? "All plotted points are complete weeks." : ""));
+    if (!range.series.length){
+      el.innerHTML = '<div class="empty">No complete weeks in this range.</div>';
+      return;
+    }
+    const metrics = [];
+    if (range.buy) metrics.push({ key: "buy", color: "#22c55e", label: "BUY" });
+    if (range.sell) metrics.push({ key: "sell", color: "#ef4444", label: "SELL" });
+    if (!metrics.length){
+      el.innerHTML = '<div class="empty">Select BUY or SELL.</div>';
+      return;
+    }
+    const values = [];
+    range.series.forEach((s) => metrics.forEach((m) => values.push(rangeValue(s, m.key))));
+    let max = Math.max(0, ...values), min = Math.min(0, ...values);
+    if (max === 0 && min === 0) max = 1;
+    const pad = (max - min) * 0.12 || 1;
+    max += pad; min -= pad;
+    const W = 980, H = 300, pl = 62, pr = 18, pt = 22, pb = 42;
+    const n = range.series.length;
+    const x = (i) => pl + (W - pl - pr) * (n === 1 ? 0.5 : i / (n - 1));
+    const y = (v) => pt + ((max - v) / (max - min)) * (H - pt - pb);
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img">';
+    for (let g = 0; g <= 4; g++){
+      const v = min + ((max - min) * g / 4);
+      const yy = y(v);
+      svg += '<line x1="' + pl + '" y1="' + yy + '" x2="' + (W - pr) + '" y2="' + yy + '" stroke="rgba(255,255,255,.06)"/>';
+      svg += '<text x="' + (pl - 8) + '" y="' + (yy + 3) + '" text-anchor="end" font-size="8" font-family="Consolas,monospace" fill="#777">' +
+        esc(rangeAxis(v)) + '</text>';
+    }
+    const zero = y(0);
+    svg += '<line x1="' + pl + '" y1="' + zero + '" x2="' + (W - pr) + '" y2="' + zero + '" stroke="rgba(255,255,255,.18)"/>';
+    metrics.forEach((m) => {
+      const complete = [];
+      let inProgress = null;
+      range.series.forEach((s, i) => {
+        const point = [x(i), y(rangeValue(s, m.key)), s];
+        if (s.status === "in_progress") inProgress = point;
+        else complete.push(point);
+      });
+      if (complete.length > 1){
+        svg += '<polyline points="' + complete.map((p) => p[0] + "," + p[1]).join(" ") +
+          '" fill="none" stroke="' + m.color + '" stroke-width="2" stroke-linejoin="round"/>';
+      }
+      complete.forEach((p) => {
+        svg += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.4" fill="' + m.color + '"><title>' +
+          esc(m.label + " ? " + rangeTooltip(p[2])) + '</title></circle>';
+      });
+      if (inProgress){
+        const last = complete[complete.length - 1];
+        if (last){
+          svg += '<line x1="' + last[0] + '" y1="' + last[1] + '" x2="' + inProgress[0] + '" y2="' + inProgress[1] +
+            '" stroke="' + m.color + '" stroke-width="1.5" stroke-dasharray="4 3" opacity=".8"/>';
+        }
+        svg += '<circle cx="' + inProgress[0] + '" cy="' + inProgress[1] + '" r="5" fill="#09090b" stroke="' +
+          m.color + '" stroke-width="2"><title>' + esc(m.label + " ? " + rangeTooltip(inProgress[2])) +
+          '</title></circle>';
+      }
+    });
+    const step = Math.max(1, Math.ceil(n / 6));
+    const labelIndexes = new Set([0, n - 1]);
+    for (let i = 0; i < n; i += step) labelIndexes.add(i);
+    labelIndexes.forEach((i) => {
+      const s = range.series[i];
+      const label = s.start === s.end ? shortDate(s.start) : shortDate(s.start) + "?" + shortDate(s.end);
+      svg += '<text x="' + x(i) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="8" font-family="Consolas,monospace" fill="#888">' +
+        esc(label) + '</text>';
+    });
+    svg += '<text x="' + pl + '" y="' + (pt - 7) + '" font-size="8" font-family="Consolas,monospace" fill="#888">' +
+      (range.unit === "idr" ? "IDR" : "SHARES") + '</text>';
+    svg += '</svg>';
+    el.innerHTML = svg;
+  }
+
+  function rangeRows(){
+    let rows = range.rows.slice();
+    if (range.q) rows = rows.filter((r) => norm(r.code).indexOf(range.q) >= 0 || norm(r.name).indexOf(range.q) >= 0);
+    return sortRows(rows, range.sortKey, range.sortDir);
+  }
+
+  function renderRangeTable(){
+    const rows = rangeRows();
+    const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+    if (range.page > pages) range.page = pages;
+    if (range.page < 1) range.page = 1;
+    const slice = rows.slice((range.page - 1) * PAGE, range.page * PAGE);
+    $("#rangeTbody").innerHTML = slice.length ? slice.map((r) =>
+      '<tr><td class="l tick">' + esc(r.code) + '</td>' +
+      '<td class="l">' + esc(r.name || "") + '</td>' +
+      '<td class="num">' + money(r.buy_value, true) + '</td>' +
+      '<td class="num">' + money(r.sell_value, true) + '</td>' +
+      '<td class="num ' + cls(r.net_value) + '">' + money(r.net_value, true) + '</td>' +
+      '<td class="num">' + shares(r.buy_shares) + '</td>' +
+      '<td class="num">' + shares(r.sell_shares) + '</td>' +
+      '<td class="num ' + cls(r.net_shares) + '">' + shares(r.net_shares) + '</td>' +
+      '<td class="num">' + Number(r.days || 0) + '</td></tr>'
+    ).join("") : '<tr><td colspan="9" class="empty">No rows for this range.</td></tr>';
+    $("#rangePager").innerHTML =
+      '<span>' + (rows.length ? ((range.page - 1) * PAGE + 1) + "?" + Math.min(range.page * PAGE, rows.length) : 0) +
+      ' of ' + rows.length + '</span><span style="display:flex;gap:6px;align-items:center">' +
+      '<button type="button" class="pbtn" data-rpg="prev" ' + (range.page <= 1 ? "disabled" : "") + '>PREV</button>' +
+      '<span>PAGE ' + range.page + ' / ' + pages + '</span>' +
+      '<button type="button" class="pbtn" data-rpg="next" ' + (range.page >= pages ? "disabled" : "") + '>NEXT</button></span>';
+    $("#rangePager").querySelector('[data-rpg="prev"]').onclick = () => { range.page--; renderRangeTable(); };
+    $("#rangePager").querySelector('[data-rpg="next"]').onclick = () => { range.page++; renderRangeTable(); };
+  }
+
+  function renderRange(){
+    setRangeToggles();
+    if (!range.loaded){
+      $("#rangeContent").hidden = true;
+      return;
+    }
+    const c = range.coverage || {};
+    const weekText = range.bucket === "week"
+      ? " ? " + (c.complete_weeks || 0) + " complete weeks" +
+        (c.in_progress_weeks ? " ? " + c.in_progress_weeks + " in progress" : "")
+      : "";
+    setRangeStatus("<b>READY</b> ? " + range.start + " to " + range.end + " ? " +
+      (c.used_days || 0) + " sessions" + weekText, true);
+    $("#rangeContent").hidden = false;
+    const sm = range.summary || {};
+    renderCards("#rangeKpis", [
+      ["Net Foreign Value", money(sm.total_net_value, true), cls(sm.total_net_value), "IDR estimate"],
+      ["Foreign Buy Value", money(sm.total_buy_value, true), "", "IDR estimate"],
+      ["Foreign Sell Value", money(sm.total_sell_value, true), "", "IDR estimate"],
+      ["Foreign Net Shares", shares(sm.total_net_shares), cls(sm.total_net_shares), "shares"],
+      ["Sessions", (c.used_days || 0).toLocaleString("en-US"), "", range.bucket.toUpperCase() + " chart"]
+    ]);
+    renderRangeChart();
+    $("#rangeSub").textContent = range.rows.length + " stocks ? " + range.start + " to " + range.end +
+      " ? " + range.bucket.toUpperCase() + " ? " + (c.used_days || 0) + " sessions";
+    renderRangeTable();
+  }
+
+  async function loadRange(){
+    const start = $("#rangeStart").value;
+    const end = $("#rangeEnd").value;
+    if (!start || !end){
+      setRangeStatus("Select both start and end date.", false);
+      $("#rangeContent").hidden = true;
+      return;
+    }
+    if (start > end){
+      setRangeStatus("End date must be after start date.", false);
+      $("#rangeContent").hidden = true;
+      return;
+    }
+    const span = (new Date(end + "T00:00:00Z") - new Date(start + "T00:00:00Z")) / 86400000;
+    if (span > 35 && range.bucket === "day"){
+      range.bucket = "week";
+      setRangeToggles();
+    }
+    range.start = start;
+    range.end = end;
+    setRangeStatus("Loading range...", false);
+    try {
+      const j = await api("/api/range?start=" + encodeURIComponent(start) + "&end=" + encodeURIComponent(end) + "&bucket=" + range.bucket);
+      range.series = j.series || [];
+      range.rows = j.rows || [];
+      range.summary = j.summary || null;
+      range.coverage = j.coverage || null;
+      range.loaded = true;
+      range.page = 1;
+      renderRange();
+    } catch (e) {
+      if (e.message !== "Unauthorized"){
+        setRangeStatus("Could not load range: " + e.message, false);
+        $("#rangeContent").hidden = true;
+      }
+    }
+  }
+
+  function rangeCsv(){
+    const rows = rangeRows();
+    const head = ["start","end","bucket","ticker","name","buy_value_idr","sell_value_idr","net_value_idr","buy_shares","sell_shares","net_shares","days"];
+    const lines = rows.map((r) => [range.start, range.end, range.bucket, r.code,
+      '"' + String(r.name || "").replace(/"/g, '""') + '"', r.buy_value, r.sell_value, r.net_value,
+      r.buy_shares, r.sell_shares, r.net_shares, r.days].join(","));
+    const blob = new Blob([[head.join(",")].concat(lines).join("\n")], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "idx_bei_range_" + range.start + "_" + range.end + ".csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
   }
 
   async function setView(next){
@@ -1405,28 +1799,34 @@
     $$("#viewNav button").forEach((b) => b.classList.toggle("on", b.dataset.view === next));
     $("#view-monthly").hidden = next !== "monthly";
     const authed = !!getToken();
-    const privateView = next === "daily" || next === "weekly";
+    const privateView = next === "daily" || next === "weekly" || next === "range";
     $("#authGate").hidden = !(privateView && !authed);
     $("#view-daily").hidden = !(next === "daily" && authed);
     $("#view-weekly").hidden = !(next === "weekly" && authed);
+    $("#view-range").hidden = !(next === "range" && authed);
     $("#viewMeta").textContent = next === "monthly"
       ? "PUBLIC · MONTHLY OWNERSHIP"
-      : next === "daily" ? "MEMBERS · DAILY FOREIGN FLOW" : "MEMBERS · WEEKLY AGGREGATE";
+      : next === "daily" ? "MEMBERS · DAILY FOREIGN FLOW"
+      : next === "weekly" ? "MEMBERS · WEEKLY AGGREGATE" : "MEMBERS · RANGE AGGREGATE";
     $("#monthChips").hidden = next !== "monthly";
     $("#anomWrap").hidden = next !== "monthly";
     $("#brandSub").hidden = next !== "monthly";
-    $("#modeTag").textContent = next === "monthly" ? "IDX/BEI · MONTHLY" : next === "daily" ? "IDX/BEI · DAILY" : "IDX/BEI · WEEKLY";
+    $("#modeTag").textContent = next === "monthly" ? "IDX/BEI · MONTHLY"
+      : next === "daily" ? "IDX/BEI · DAILY"
+      : next === "weekly" ? "IDX/BEI · WEEKLY" : "IDX/BEI · RANGE";
     document.title = next === "monthly" ? "IDX/BEI Monthly Foreign Flow · yufy.info"
       : next === "daily" ? "IDX/BEI Daily Foreign Flow · yufy.info"
-      : "IDX/BEI Weekly Foreign Flow · yufy.info";
+      : next === "weekly" ? "IDX/BEI Weekly Foreign Flow · yufy.info"
+      : "IDX/BEI Range Foreign Flow · yufy.info";
     $("#footTag").textContent = "IDX/BEI Foreign Flow · yufy.info · " +
       (next === "monthly" ? "public dashboard" : "members dashboard") + " · updated " +
-      (next === "monthly" ? "monthly" : next === "daily" ? "daily" : "weekly");
+      (next === "monthly" ? "monthly" : next === "daily" ? "daily" : next === "weekly" ? "weekly" : "on demand");
     if (!privateView || !authed) return;
     try {
       await loadMeta();
       if (next === "daily") await loadDaily();
-      else await loadWeekly();
+      else if (next === "weekly") await loadWeekly();
+      else if (range.loaded) renderRange();
     } catch (e) {
       if (e.message === "Unauthorized") return;
       $("#viewMeta").textContent = "DATA ERROR · " + e.message;
@@ -1512,6 +1912,38 @@
       else { weekly.sortKey = key; weekly.sortDir = key === "code" || key === "name" ? 1 : -1; }
       weekly.page = 1;
       renderTable("weekly");
+    };
+  });
+
+  $("#rangeApply").onclick = loadRange;
+  $("#rangeLogout").onclick = () => { clearAuth(); setView("monthly"); };
+  $("#rangeStart").onchange = () => { range.start = $("#rangeStart").value; };
+  $("#rangeEnd").onchange = () => { range.end = $("#rangeEnd").value; };
+  $("#rangeBucketDay").onclick = () => { range.bucket = "day"; setRangeToggles(); if (range.loaded) loadRange(); };
+  $("#rangeBucketWeek").onclick = () => { range.bucket = "week"; setRangeToggles(); if (range.loaded) loadRange(); };
+  $("#rangeBuyToggle").onclick = () => {
+    if (range.buy && !range.sell) return;
+    range.buy = !range.buy;
+    setRangeToggles();
+    if (range.loaded) renderRangeChart();
+  };
+  $("#rangeSellToggle").onclick = () => {
+    if (range.sell && !range.buy) return;
+    range.sell = !range.sell;
+    setRangeToggles();
+    if (range.loaded) renderRangeChart();
+  };
+  $("#rangeIdrToggle").onclick = () => { range.unit = "idr"; setRangeToggles(); if (range.loaded) renderRangeChart(); };
+  $("#rangeSharesToggle").onclick = () => { range.unit = "shares"; setRangeToggles(); if (range.loaded) renderRangeChart(); };
+  $("#rangeSearch").oninput = (e) => { range.q = norm(e.target.value); range.page = 1; renderRangeTable(); };
+  $("#rangeCsv").onclick = rangeCsv;
+  $$("#view-range th[data-rsort]").forEach((th) => {
+    th.onclick = () => {
+      const key = th.dataset.rsort;
+      if (range.sortKey === key) range.sortDir = -range.sortDir;
+      else { range.sortKey = key; range.sortDir = key === "code" || key === "name" ? 1 : -1; }
+      range.page = 1;
+      renderRangeTable();
     };
   });
 
