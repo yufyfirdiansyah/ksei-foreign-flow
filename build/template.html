@@ -1781,6 +1781,10 @@
     $("#rangeApply").disabled = !(range.start && range.end && range.start <= range.end);
   }
 
+  function rangeBucketLabel(){
+    return range.bucket === "day" ? "DAILY" : "WEEKLY";
+  }
+
   function rangeSpanDays(){
     if (!range.start || !range.end) return 0;
     return (new Date(range.end + "T00:00:00Z") - new Date(range.start + "T00:00:00Z")) / 86400000;
@@ -1945,7 +1949,7 @@
 
   function renderRangeChart(){
     const el = $("#rangeChart");
-    $("#rangeChartSub").textContent = range.bucket.toUpperCase() + " \u00b7 " + range.unit.toUpperCase() + " \u00b7 " +
+    $("#rangeChartSub").textContent = rangeBucketLabel() + " \u00b7 " + range.unit.toUpperCase() + " \u00b7 " +
       range.series.length + " points";
     $("#rangeChartNote").textContent = range.bucket === "day"
       ? (range.series.length ? "Daily points across the selected range." : "")
@@ -2080,11 +2084,11 @@
       ["Foreign Buy Value", money(sm.total_buy_value, true), "", "IDR estimate"],
       ["Foreign Sell Value", money(sm.total_sell_value, true), "", "IDR estimate"],
       ["Foreign Net Shares", shares(sm.total_net_shares), cls(sm.total_net_shares), "shares"],
-      ["Sessions", (c.used_days || 0).toLocaleString("en-US"), "", range.bucket.toUpperCase() + " chart"]
+      ["Sessions", (c.used_days || 0).toLocaleString("en-US"), "", rangeBucketLabel() + " chart"]
     ]);
     renderRangeChart();
     $("#rangeSub").textContent = range.rows.length + " stocks \u00b7 " + range.start + " to " + range.end +
-      " \u00b7 " + range.bucket.toUpperCase() + " \u00b7 " + (c.used_days || 0) + " sessions";
+      " \u00b7 " + rangeBucketLabel() + " \u00b7 " + (c.used_days || 0) + " sessions";
     renderRangeTable();
   }
 
