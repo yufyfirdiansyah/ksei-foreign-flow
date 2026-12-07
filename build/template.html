@@ -564,7 +564,7 @@
         <div class="range-group">
           <span class="rg-label">FROM</span>
           <select id="rangeFromDate" aria-label="From date" disabled><option value="">Date</option></select>
-          <select id="rangeFromMonth" aria-label="From month"><option value="">Month</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select>
+          <select id="rangeFromMonth" aria-label="From month"><option value="">Month</option><option value="01">January</option><option value="02">February</option><option value="03">March</option><option value="04">April</option><option value="05">May</option><option value="06">June</option><option value="07">July</option><option value="08">August</option><option value="09">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select>
           <select id="rangeFromYear" aria-label="From year"><option value="">Year</option><option value="2026">2026</option></select>
           <button type="button" class="rc-icon" id="rangeFromBtn" aria-label="Open from calendar">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"></rect><line x1="16" y1="3" x2="16" y2="7"></line><line x1="8" y1="3" x2="8" y2="7"></line><line x1="3" y1="11" x2="21" y2="11"></line></svg>
@@ -573,7 +573,7 @@
         <div class="range-group">
           <span class="rg-label">TO</span>
           <select id="rangeToDate" aria-label="To date" disabled><option value="">Date</option></select>
-          <select id="rangeToMonth" aria-label="To month"><option value="">Month</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select>
+          <select id="rangeToMonth" aria-label="To month"><option value="">Month</option><option value="01">January</option><option value="02">February</option><option value="03">March</option><option value="04">April</option><option value="05">May</option><option value="06">June</option><option value="07">July</option><option value="08">August</option><option value="09">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select>
           <select id="rangeToYear" aria-label="To year"><option value="">Year</option><option value="2026">2026</option></select>
           <button type="button" class="rc-icon" id="rangeToBtn" aria-label="Open to calendar">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"></rect><line x1="16" y1="3" x2="16" y2="7"></line><line x1="8" y1="3" x2="8" y2="7"></line><line x1="3" y1="11" x2="21" y2="11"></line></svg>
@@ -1296,7 +1296,7 @@
   const ROLE_KEY = "ksei_dash_role";
   const PAGE = 50;
   const WEEKLY_MONTH = "2026-12";
-  const RANGE_MONTHS = ["2026-10", "2026-11", "2026-12"];
+  const RANGE_MONTHS = ["2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"];
   const DAILY_MAX_DAYS = 70;
   const CHART_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 7"/></svg>';
   const $ = (s) => document.querySelector(s);
@@ -1891,7 +1891,7 @@
     const month = groupValue(kind, "Month");
     let preferred = year && month ? year + "-" + month : "";
     if (!preferred && kind === "to" && range.start) preferred = range.start.slice(0, 7);
-    if (!preferred) preferred = kind === "from" ? "2026-11" : "2026-12";
+    if (!preferred) preferred = kind === "from" ? RANGE_MONTHS[0] : RANGE_MONTHS[RANGE_MONTHS.length - 1];
     if (!RANGE_MONTHS.includes(preferred)) preferred = RANGE_MONTHS[RANGE_MONTHS.length - 1];
     range.popMonth = preferred;
     $("#rangePopover").hidden = false;
