@@ -280,6 +280,25 @@
   .rc-close{background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:6px;
     width:24px;height:24px;line-height:1;cursor:pointer;font-size:14px;margin-left:2px}
   .rc-close:hover{color:var(--bright);border-color:rgba(255,255,255,.25)}
+  .chart-btn{display:inline-flex;align-items:center;justify-content:center;width:21px;height:18px;
+    margin-right:5px;padding:0;background:transparent;border:1px solid rgba(229,185,62,.28);
+    border-radius:4px;color:var(--gold);cursor:pointer;vertical-align:1px}
+  .chart-btn:hover{background:rgba(229,185,62,.12);border-color:rgba(229,185,62,.6)}
+  .chart-btn svg{width:12px;height:12px}
+  .modal-backdrop{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.65);
+    display:flex;align-items:center;justify-content:center;padding:18px}
+  .symbol-modal{width:min(760px,96vw);max-height:90vh;overflow:auto;background:#0b0b0f;
+    border:1px solid rgba(229,185,62,.28);border-radius:12px;box-shadow:0 24px 80px rgba(0,0,0,.65);padding:14px}
+  .symbol-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+    padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:8px}
+  .symbol-title{font-family:var(--mono);font-size:16px;font-weight:700;color:var(--bright);letter-spacing:.04em}
+  .symbol-sub{font-family:var(--mono);font-size:8.5px;color:var(--dim);margin-top:3px}
+  .symbol-controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 0 8px}
+  .symbol-controls .rlabel{font-family:var(--mono);font-size:8px;color:var(--dim);letter-spacing:.08em}
+  .symbol-controls button{background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:999px;
+    padding:4px 9px;font:inherit;font-size:8.5px;font-family:var(--mono);cursor:pointer}
+  .symbol-controls button.on{background:var(--gold);border-color:var(--gold);color:#09090b;font-weight:700}
+  .symbol-note{font-family:var(--mono);font-size:8px;color:var(--dim);padding:2px 2px 0}
   .range-chart-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 14px 0}
   .range-chart-head .rlabel{font-family:var(--mono);font-size:8px;color:var(--dim);letter-spacing:.08em;margin-right:2px}
   .range-chart-head button{background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:999px;
@@ -554,7 +573,7 @@
         </div>
       </div>
       <div class="range-actions">
-        <div class="range-summary" id="rangeSummary">From: ? ? To: ?</div>
+        <div class="range-summary" id="rangeSummary">From: &mdash; &middot; To: &mdash;</div>
         <button type="button" class="btn" id="rangeClear">CLEAR</button>
         <button type="button" class="btn" id="rangeApply" disabled>APPLY</button>
         <span class="rspacer"></span>
@@ -565,10 +584,10 @@
       </div>
       <div class="range-popover" id="rangePopover" hidden>
         <div class="rc-head">
-          <button type="button" class="rc-nav" id="rangePopPrev" aria-label="Previous month">?</button>
+          <button type="button" class="rc-nav" id="rangePopPrev" aria-label="Previous month">&lsaquo;</button>
           <span id="rangePopTitle"></span>
-          <button type="button" class="rc-nav" id="rangePopNext" aria-label="Next month">?</button>
-          <button type="button" class="rc-close" id="rangePopClose" aria-label="Close calendar">?</button>
+          <button type="button" class="rc-nav" id="rangePopNext" aria-label="Next month">&rsaquo;</button>
+          <button type="button" class="rc-close" id="rangePopClose" aria-label="Close calendar">&times;</button>
         </div>
         <div class="rc-grid" id="rangePopGrid"></div>
       </div>
@@ -584,6 +603,7 @@
             <span class="rlabel">SERIES</span>
             <button type="button" id="rangeBuyToggle" class="on">BUY</button>
             <button type="button" id="rangeSellToggle" class="on">SELL</button>
+            <button type="button" id="rangeNetToggle" class="on">NET</button>
             <span class="rsep"></span>
             <span class="rlabel">UNIT</span>
             <button type="button" id="rangeIdrToggle" class="on">IDR</button>
@@ -638,6 +658,31 @@
 <div class="dbg" id="dbg"></div>
 <aside class="drawer" id="drawer" aria-hidden="true"></aside>
 
+<div class="modal-backdrop" id="symbolModal" hidden>
+  <div class="symbol-modal" role="dialog" aria-modal="true" aria-label="Symbol chart">
+    <div class="symbol-head">
+      <div><div class="symbol-title" id="symbolTitle">?</div><div class="symbol-sub" id="symbolSub"></div></div>
+      <button type="button" class="rc-close" id="symbolClose" aria-label="Close chart">&times;</button>
+    </div>
+    <div class="symbol-controls" id="symbolControls">
+      <span class="rlabel">BUCKET</span>
+      <button type="button" id="symbolDay" class="on">DAILY</button>
+      <button type="button" id="symbolWeek">WEEKLY</button>
+      <span class="rsep" style="width:1px;height:14px;background:var(--line);margin:0 4px"></span>
+      <span class="rlabel">SERIES</span>
+      <button type="button" id="symbolBuy" class="on">BUY</button>
+      <button type="button" id="symbolSell" class="on">SELL</button>
+      <button type="button" id="symbolNet" class="on">NET</button>
+      <span class="rsep" style="width:1px;height:14px;background:var(--line);margin:0 4px"></span>
+      <span class="rlabel">UNIT</span>
+      <button type="button" id="symbolIdr" class="on">IDR</button>
+      <button type="button" id="symbolShares">SHARES</button>
+    </div>
+    <div class="chartbox" id="symbolChart"></div>
+    <div class="symbol-note" id="symbolNote"></div>
+  </div>
+</div>
+
 <script>/*__PAYLOAD__*/</script>
 <script>
 (function(){
@@ -647,6 +692,7 @@
   const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const CATS = ["Insurance","Corporate","Pension","Inv. Bank","Retail","Mutual Fund","Securities","Foundation","Others"];
   const CATCOL = ["#E5B93E","#84cc16","#22c55e","#06b6d4","#f97316","#3b82f6","#a855f7","#71717a","#ef4444"];
+  const CHART_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 7"/></svg>';
 
   let mi = N - 1;
   let includeAnom = false;
@@ -1030,7 +1076,7 @@
       const sig = signalOf(r);
       const flag = r.ca ? '<span class="flag ca">CA</span>' : (r.anom ? '<span class="flag re">RECLASS</span>' : '');
       return '<tr data-code="' + r.code + '">' +
-        '<td class="l"><span class="tick">' + r.code + '</span>' + flag + '</td>' +
+        '<td class="l"><button type="button" class="chart-btn" data-kind="monthly" data-code="' + r.code + '" aria-label="Chart ' + r.code + '">' + CHART_ICON + '</button><span class="tick">' + r.code + '</span>' + flag + '</td>' +
         '<td class="num">IDR ' + Math.round(r.px).toLocaleString("en-US") + '</td>' +
         '<td class="num">' + fmtIDR(r.mcap) + '</td>' +
         '<td class="num ' + cls(r.flow) + '">' + fmtFlow(r.flow) + '</td>' +
@@ -1237,6 +1283,7 @@
   const PAGE = 50;
   const WEEKLY_MONTH = "2026-12";
   const RANGE_MONTHS = ["2026-10", "2026-11", "2026-12"];
+  const CHART_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 7"/></svg>';
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
 
@@ -1251,9 +1298,13 @@
     fromYear: "", fromMonth: "", fromDate: "",
     toYear: "", toMonth: "", toDate: "",
     popKind: null, popMonth: "",
-    bucket: "day", buy: true, sell: true, unit: "idr",
+    bucket: "day", buy: true, sell: true, net: true, unit: "idr",
     series: [], rows: [], summary: null, coverage: null, q: "",
     sortKey: "net_value", sortDir: -1, page: 1, loaded: false
+  };
+  const sym = {
+    code: "", name: "", kind: "", start: "", end: "", bucket: "day",
+    buy: true, sell: true, net: true, unit: "idr", series: [], summary: null
   };
 
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
@@ -1320,7 +1371,7 @@
   function weeklyStatusLine(){
     const label = WEEKLY_MONTH + " W" + weekly.week;
     if (weekly.status === "loading"){
-      return "<b>LOADING</b> ? " + label;
+      return "<b>LOADING</b> \u00b7 " + label;
     }
     if (weekly.inProgress){
       return '<b>IN PROGRESS</b> · ' + label + ' · <b>' + (weekly.days || 0) + "/" +
@@ -1475,7 +1526,7 @@
       tbody.innerHTML = '<tr><td colspan="' + (kind === "daily" ? 9 : 7) + '" class="empty">No rows available.</td></tr>';
     } else if (kind === "daily"){
       tbody.innerHTML = slice.map((r) =>
-        '<tr><td class="l tick">' + esc(r.code) + '</td>' +
+        '<tr><td class="l"><button type="button" class="chart-btn" data-kind="' + kind + '" data-code="' + esc(r.code) + '" aria-label="Chart ' + esc(r.code) + '">' + CHART_ICON + '</button><span class="tick">' + esc(r.code) + '</span></td>' +
         '<td class="l">' + esc(r.name || "") + '</td>' +
         '<td class="num">IDR ' + Math.round(Number(r.close) || 0).toLocaleString("en-US") + '</td>' +
         '<td class="num">' + shares(r.foreign_buy) + '</td>' +
@@ -1487,7 +1538,7 @@
       ).join("");
     } else {
       tbody.innerHTML = slice.map((r) =>
-        '<tr><td class="l tick">' + esc(r.code) + '</td>' +
+        '<tr><td class="l"><button type="button" class="chart-btn" data-kind="' + kind + '" data-code="' + esc(r.code) + '" aria-label="Chart ' + esc(r.code) + '">' + CHART_ICON + '</button><span class="tick">' + esc(r.code) + '</span></td>' +
         '<td class="l">' + esc(r.name || "") + '</td>' +
         '<td class="num">' + shares(r.buy) + '</td>' +
         '<td class="num">' + shares(r.sell) + '</td>' +
@@ -1722,7 +1773,7 @@
   function updateRangeSummary(){
     range.start = isoForGroup("from");
     range.end = isoForGroup("to");
-    $("#rangeSummary").textContent = "From: " + (range.start || "?") + " ? To: " + (range.end || "?");
+    $("#rangeSummary").textContent = "From: " + (range.start || "\u2014") + " \u00b7 To: " + (range.end || "\u2014");
     $("#rangeApply").disabled = !(range.start && range.end && range.start <= range.end);
   }
 
@@ -1842,6 +1893,7 @@
   function setRangeToggles(){
     $("#rangeBuyToggle").classList.toggle("on", range.buy);
     $("#rangeSellToggle").classList.toggle("on", range.sell);
+    $("#rangeNetToggle").classList.toggle("on", range.net);
     $("#rangeIdrToggle").classList.toggle("on", range.unit === "idr");
     $("#rangeSharesToggle").classList.toggle("on", range.unit === "shares");
     $("#rangeBucketDay").classList.toggle("on", range.bucket === "day");
@@ -1864,14 +1916,14 @@
 
   function rangeTooltip(s){
     const status = s.status === "in_progress" ? "IN PROGRESS" : "COMPLETE";
-    return s.label + " ? " + status + "\nBUY " + money(s.buy_value, true) + " / " + shares(s.buy_shares) + " shares" +
+    return s.label + " \u00b7 " + status + "\nBUY " + money(s.buy_value, true) + " / " + shares(s.buy_shares) + " shares" +
       "\nSELL " + money(s.sell_value, true) + " / " + shares(s.sell_shares) + " shares" +
       "\nNET " + money(s.net_value, true);
   }
 
   function renderRangeChart(){
     const el = $("#rangeChart");
-    $("#rangeChartSub").textContent = range.bucket.toUpperCase() + " ? " + range.unit.toUpperCase() + " ? " +
+    $("#rangeChartSub").textContent = range.bucket.toUpperCase() + " \u00b7 " + range.unit.toUpperCase() + " \u00b7 " +
       range.series.length + " points";
     $("#rangeChartNote").textContent = range.bucket === "day"
       ? (range.series.length ? "Daily points across the selected range." : "")
@@ -1885,8 +1937,9 @@
     const metrics = [];
     if (range.buy) metrics.push({ key: "buy", color: "#22c55e", label: "BUY" });
     if (range.sell) metrics.push({ key: "sell", color: "#ef4444", label: "SELL" });
+    if (range.net) metrics.push({ key: "net", color: "#E5B93E", label: "NET" });
     if (!metrics.length){
-      el.innerHTML = '<div class="empty">Select BUY or SELL.</div>';
+      el.innerHTML = '<div class="empty">Select BUY, SELL, or NET.</div>';
       return;
     }
     const values = [];
@@ -1919,11 +1972,12 @@
       });
       if (complete.length > 1){
         svg += '<polyline points="' + complete.map((p) => p[0] + "," + p[1]).join(" ") +
-          '" fill="none" stroke="' + m.color + '" stroke-width="2" stroke-linejoin="round"/>';
+          '" fill="none" stroke="' + m.color + '" stroke-width="2" stroke-linejoin="round"' +
+          (m.key === "net" ? ' stroke-dasharray="6 3"' : '') + '/>';
       }
       complete.forEach((p) => {
         svg += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.4" fill="' + m.color + '"><title>' +
-          esc(m.label + " ? " + rangeTooltip(p[2])) + '</title></circle>';
+          esc(m.label + " \u00b7 " + rangeTooltip(p[2])) + '</title></circle>';
       });
       if (inProgress){
         const last = complete[complete.length - 1];
@@ -1932,7 +1986,7 @@
             '" stroke="' + m.color + '" stroke-width="1.5" stroke-dasharray="4 3" opacity=".8"/>';
         }
         svg += '<circle cx="' + inProgress[0] + '" cy="' + inProgress[1] + '" r="5" fill="#09090b" stroke="' +
-          m.color + '" stroke-width="2"><title>' + esc(m.label + " ? " + rangeTooltip(inProgress[2])) +
+          m.color + '" stroke-width="2"><title>' + esc(m.label + " \u00b7 " + rangeTooltip(inProgress[2])) +
           '</title></circle>';
       }
     });
@@ -1941,7 +1995,7 @@
     for (let i = 0; i < n; i += step) labelIndexes.add(i);
     labelIndexes.forEach((i) => {
       const s = range.series[i];
-      const label = s.start === s.end ? shortDate(s.start) : shortDate(s.start) + "?" + shortDate(s.end);
+      const label = s.start === s.end ? shortDate(s.start) : shortDate(s.start) + "\u2013" + shortDate(s.end);
       svg += '<text x="' + x(i) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="8" font-family="Consolas,monospace" fill="#888">' +
         esc(label) + '</text>';
     });
@@ -1964,7 +2018,7 @@
     if (range.page < 1) range.page = 1;
     const slice = rows.slice((range.page - 1) * PAGE, range.page * PAGE);
     $("#rangeTbody").innerHTML = slice.length ? slice.map((r) =>
-      '<tr><td class="l tick">' + esc(r.code) + '</td>' +
+      '<tr><td class="l"><button type="button" class="chart-btn" data-kind="range" data-code="' + esc(r.code) + '" aria-label="Chart ' + esc(r.code) + '">' + CHART_ICON + '</button><span class="tick">' + esc(r.code) + '</span></td>' +
       '<td class="l">' + esc(r.name || "") + '</td>' +
       '<td class="num">' + money(r.buy_value, true) + '</td>' +
       '<td class="num">' + money(r.sell_value, true) + '</td>' +
@@ -1975,7 +2029,7 @@
       '<td class="num">' + Number(r.days || 0) + '</td></tr>'
     ).join("") : '<tr><td colspan="9" class="empty">No rows for this range.</td></tr>';
     $("#rangePager").innerHTML =
-      '<span>' + (rows.length ? ((range.page - 1) * PAGE + 1) + "?" + Math.min(range.page * PAGE, rows.length) : 0) +
+      '<span>' + (rows.length ? ((range.page - 1) * PAGE + 1) + "\u2013" + Math.min(range.page * PAGE, rows.length) : 0) +
       ' of ' + rows.length + '</span><span style="display:flex;gap:6px;align-items:center">' +
       '<button type="button" class="pbtn" data-rpg="prev" ' + (range.page <= 1 ? "disabled" : "") + '>PREV</button>' +
       '<span>PAGE ' + range.page + ' / ' + pages + '</span>' +
@@ -1992,10 +2046,10 @@
     }
     const c = range.coverage || {};
     const weekText = range.bucket === "week"
-      ? " ? " + (c.complete_weeks || 0) + " complete weeks" +
-        (c.in_progress_weeks ? " ? " + c.in_progress_weeks + " in progress" : "")
+      ? " \u00b7 " + (c.complete_weeks || 0) + " complete weeks" +
+        (c.in_progress_weeks ? " \u00b7 " + c.in_progress_weeks + " in progress" : "")
       : "";
-    setRangeStatus("<b>READY</b> ? " + range.start + " to " + range.end + " ? " +
+    setRangeStatus("<b>READY</b> \u00b7 " + range.start + " to " + range.end + " \u00b7 " +
       (c.used_days || 0) + " sessions" + weekText, true);
     $("#rangeContent").hidden = false;
     const sm = range.summary || {};
@@ -2007,8 +2061,8 @@
       ["Sessions", (c.used_days || 0).toLocaleString("en-US"), "", range.bucket.toUpperCase() + " chart"]
     ]);
     renderRangeChart();
-    $("#rangeSub").textContent = range.rows.length + " stocks ? " + range.start + " to " + range.end +
-      " ? " + range.bucket.toUpperCase() + " ? " + (c.used_days || 0) + " sessions";
+    $("#rangeSub").textContent = range.rows.length + " stocks \u00b7 " + range.start + " to " + range.end +
+      " \u00b7 " + range.bucket.toUpperCase() + " \u00b7 " + (c.used_days || 0) + " sessions";
     renderRangeTable();
   }
 
@@ -2062,6 +2116,239 @@
     a.download = "idx_bei_range_" + range.start + "_" + range.end + ".csv";
     a.click();
     URL.revokeObjectURL(a.href);
+  }
+
+
+  function currentMonthBounds(){
+    const s = (meta && meta.status) || {};
+    const month = (s.today || s.last_date || "").slice(0, 7);
+    const dates = (((meta && meta.dates && meta.dates.dates) || []))
+      .filter((r) => r.status === "ok" && r.date.slice(0, 7) === month)
+      .map((r) => r.date).sort();
+    return { start: dates[0] || "", end: dates[dates.length - 1] || "" };
+  }
+
+  function symbolControls(){
+    $("#symbolDay").classList.toggle("on", sym.bucket === "day");
+    $("#symbolWeek").classList.toggle("on", sym.bucket === "week");
+    $("#symbolBuy").classList.toggle("on", sym.buy);
+    $("#symbolSell").classList.toggle("on", sym.sell);
+    $("#symbolNet").classList.toggle("on", sym.net);
+    $("#symbolIdr").classList.toggle("on", sym.unit === "idr");
+    $("#symbolShares").classList.toggle("on", sym.unit === "shares");
+  }
+
+  function symValue(row, metric){
+    return sym.unit === "idr" ? Number(row[metric + "_value"] || 0) : Number(row[metric + "_shares"] || 0);
+  }
+
+  function symTooltip(row){
+    return row.label + " \u00b7 " + (row.status === "in_progress" ? "IN PROGRESS" : "COMPLETE") +
+      "\nBUY " + money(row.buy_value, true) + " / " + shares(row.buy_shares) + " shares" +
+      "\nSELL " + money(row.sell_value, true) + " / " + shares(row.sell_shares) + " shares" +
+      "\nNET " + money(row.net_value, true) + " / " + shares(row.net_shares) + " shares";
+  }
+
+  function renderSymbolChart(){
+    const el = $("#symbolChart");
+    $("#symbolNote").textContent = sym.bucket.toUpperCase() + " \u00b7 " + sym.unit.toUpperCase() + " \u00b7 " + sym.series.length + " points";
+    if (!sym.series.length){
+      el.innerHTML = '<div class="empty">No data for this symbol in the selected period.</div>';
+      return;
+    }
+    const metrics = [];
+    if (sym.buy) metrics.push({ key: "buy", color: "#22c55e", label: "BUY" });
+    if (sym.sell) metrics.push({ key: "sell", color: "#ef4444", label: "SELL" });
+    if (sym.net) metrics.push({ key: "net", color: "#E5B93E", label: "NET" });
+    if (!metrics.length){
+      el.innerHTML = '<div class="empty">Select BUY, SELL, or NET.</div>';
+      return;
+    }
+    const values = [];
+    sym.series.forEach((row) => metrics.forEach((m) => values.push(symValue(row, m.key))));
+    let max = Math.max(0, ...values), min = Math.min(0, ...values);
+    if (max === 0 && min === 0) max = 1;
+    const pad = (max - min) * 0.12 || 1;
+    max += pad; min -= pad;
+    const W = 700, H = 280, pl = 62, pr = 14, pt = 20, pb = 38;
+    const n = sym.series.length;
+    const x = (i) => pl + (W - pl - pr) * (n === 1 ? 0.5 : i / (n - 1));
+    const y = (v) => pt + ((max - v) / (max - min)) * (H - pt - pb);
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img">';
+    for (let g = 0; g <= 4; g++){
+      const v = min + ((max - min) * g / 4);
+      const yy = y(v);
+      svg += '<line x1="' + pl + '" y1="' + yy + '" x2="' + (W - pr) + '" y2="' + yy + '" stroke="rgba(255,255,255,.06)"/>';
+      svg += '<text x="' + (pl - 8) + '" y="' + (yy + 3) + '" text-anchor="end" font-size="8" font-family="Consolas,monospace" fill="#777">' + esc(rangeAxisFor(sym.unit, v)) + '</text>';
+    }
+    const zero = y(0);
+    svg += '<line x1="' + pl + '" y1="' + zero + '" x2="' + (W - pr) + '" y2="' + zero + '" stroke="rgba(255,255,255,.18)"/>';
+    metrics.forEach((m) => {
+      const complete = [];
+      let inProgress = null;
+      sym.series.forEach((row, i) => {
+        const point = [x(i), y(symValue(row, m.key)), row];
+        if (row.status === "in_progress") inProgress = point;
+        else complete.push(point);
+      });
+      if (complete.length > 1){
+        svg += '<polyline points="' + complete.map((p) => p[0] + "," + p[1]).join(" ") +
+          '" fill="none" stroke="' + m.color + '" stroke-width="2" stroke-linejoin="round"' +
+          (m.key === "net" ? ' stroke-dasharray="6 3"' : '') + '/>';
+      }
+      complete.forEach((p) => {
+        svg += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.4" fill="' + m.color + '"><title>' +
+          esc(m.label + " \u00b7 " + symTooltip(p[2])) + '</title></circle>';
+      });
+      if (inProgress){
+        const last = complete[complete.length - 1];
+        if (last){
+          svg += '<line x1="' + last[0] + '" y1="' + last[1] + '" x2="' + inProgress[0] + '" y2="' + inProgress[1] +
+            '" stroke="' + m.color + '" stroke-width="1.5" stroke-dasharray="4 3" opacity=".8"/>';
+        }
+        svg += '<circle cx="' + inProgress[0] + '" cy="' + inProgress[1] + '" r="5" fill="#09090b" stroke="' +
+          m.color + '" stroke-width="2"><title>' + esc(m.label + " \u00b7 " + symTooltip(inProgress[2])) + '</title></circle>';
+      }
+    });
+    const step = Math.max(1, Math.ceil(n / 6));
+    const labelIndexes = new Set([0, n - 1]);
+    for (let i = 0; i < n; i += step) labelIndexes.add(i);
+    labelIndexes.forEach((i) => {
+      const row = sym.series[i];
+      const label = row.start === row.end ? shortDate(row.start) : shortDate(row.start) + "\u2013" + shortDate(row.end);
+      svg += '<text x="' + x(i) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="8" font-family="Consolas,monospace" fill="#888">' + esc(label) + '</text>';
+    });
+    svg += '<text x="' + pl + '" y="' + (pt - 7) + '" font-size="8" font-family="Consolas,monospace" fill="#888">' +
+      (sym.unit === "idr" ? "IDR" : "SHARES") + '</text>';
+    svg += '</svg>';
+    el.innerHTML = svg;
+  }
+
+  function rangeAxisFor(unit, v){
+    const n = Number(v) || 0;
+    const a = Math.abs(n);
+    const label = a >= 1e12 ? (a / 1e12).toFixed(1) + "T"
+      : a >= 1e9 ? (a / 1e9).toFixed(1) + "B"
+      : a >= 1e6 ? (a / 1e6).toFixed(1) + "M"
+      : a >= 1e3 ? (a / 1e3).toFixed(1) + "K" : a.toFixed(0);
+    return (n < 0 ? "-" : "") + (unit === "idr" ? "IDR " + label : label);
+  }
+
+  async function loadSymbol(){
+    $("#symbolChart").innerHTML = '<div class="empty">Loading symbol data...</div>';
+    try {
+      const j = await api("/api/range?code=" + encodeURIComponent(sym.code) +
+        "&start=" + encodeURIComponent(sym.start) + "&end=" + encodeURIComponent(sym.end) +
+        "&bucket=" + sym.bucket);
+      sym.series = j.series || [];
+      sym.summary = j.summary || null;
+      const first = (j.rows && j.rows[0]) || null;
+      if (first && first.name) sym.name = first.name;
+      $("#symbolTitle").textContent = sym.code + (sym.name ? " \u00b7 " + sym.name : "");
+      $("#symbolSub").textContent = sym.start + " to " + sym.end + " \u00b7 " + sym.bucket.toUpperCase();
+      symbolControls();
+      renderSymbolChart();
+    } catch (e) {
+      if (e.message !== "Unauthorized"){
+        $("#symbolChart").innerHTML = '<div class="empty">Could not load symbol: ' + esc(e.message) + '</div>';
+      }
+    }
+  }
+
+  function openSymbol(kind, code){
+    if (!code) return;
+    if (kind === "monthly"){
+      openKseiSymbol(code);
+      return;
+    }
+    let start = "", end = "", bucket = kind;
+    if (kind === "range"){
+      if (!range.loaded || !range.start || !range.end){
+        $("#symbolModal").hidden = false;
+        $("#symbolControls").hidden = true;
+        $("#symbolTitle").textContent = code;
+        $("#symbolSub").textContent = "Select a range first.";
+        $("#symbolChart").innerHTML = '<div class="empty">Apply a RANGE filter first.</div>';
+        return;
+      }
+      start = range.start; end = range.end; bucket = range.bucket;
+    } else {
+      const bounds = currentMonthBounds();
+      start = bounds.start; end = bounds.end; bucket = kind === "daily" ? "day" : "week";
+    }
+    if (!start || !end){
+      $("#symbolModal").hidden = false;
+      $("#symbolControls").hidden = true;
+      $("#symbolTitle").textContent = code;
+      $("#symbolSub").textContent = "No data in the current month.";
+      $("#symbolChart").innerHTML = '<div class="empty">No daily data available.</div>';
+      return;
+    }
+    sym.code = code; sym.name = ""; sym.kind = kind; sym.start = start; sym.end = end;
+    sym.bucket = bucket; sym.buy = true; sym.sell = true; sym.net = true; sym.unit = "idr";
+    $("#symbolControls").hidden = false;
+    $("#symbolModal").hidden = false;
+    $("#symbolTitle").textContent = code;
+    $("#symbolSub").textContent = start + " to " + end + " \u00b7 " + bucket.toUpperCase();
+    symbolControls();
+    loadSymbol();
+  }
+
+  function openKseiSymbol(code){
+    const D = window.KSEI_DATA;
+    const months = D && D.months ? D.months : [];
+    const ticker = D && D.tickers ? D.tickers.find((a) => a[0] === code) : null;
+    $("#symbolModal").hidden = false;
+    $("#symbolControls").hidden = true;
+    $("#symbolTitle").textContent = code + (ticker ? "" : " \u00b7 not in KSEI");
+    $("#symbolSub").textContent = "KSEI monthly ownership \u00b7 " + (months.length ? months[0] + " to " + months[months.length - 1] : "no data");
+    const el = $("#symbolChart");
+    if (!ticker || !months.length){
+      el.innerHTML = '<div class="empty">No KSEI monthly data for this symbol.</div>';
+      $("#symbolNote").textContent = "";
+      return;
+    }
+    const px = ticker[1], sec = ticker[2], f = ticker[3];
+    const flows = months.map((m, i) => {
+      if (i === 0 || f[i] == null || f[i - 1] == null || px[i] == null) return null;
+      return (f[i] - f[i - 1]) * px[i];
+    });
+    const labels = months.map((m) => m.slice(5, 7) + "/" + m.slice(2, 4));
+    let svg = '<svg viewBox="0 0 700 260" role="img">';
+    const W = 700, H = 260, pl = 62, pr = 14, pt = 22, pb = 36;
+    const nums = flows.map((v) => v == null ? 0 : v);
+    let max = Math.max(0, ...nums), min = Math.min(0, ...nums);
+    if (max === 0 && min === 0) max = 1;
+    const span = (max - min) || 1;
+    const y = (v) => pt + ((max - v) / span) * (H - pt - pb);
+    const zero = y(0);
+    svg += '<line x1="' + pl + '" y1="' + zero + '" x2="' + (W - pr) + '" y2="' + zero + '" stroke="rgba(255,255,255,.18)"/>';
+    const step = (W - pl - pr) / Math.max(1, months.length);
+    const bw = Math.min(26, step * 0.5);
+    flows.forEach((v, i) => {
+      if (v == null) return;
+      const cx = pl + step * i + step / 2;
+      const top = Math.min(y(v), zero);
+      const h = Math.max(1, Math.abs(y(v) - zero));
+      const col = v >= 0 ? "#22c55e" : "#ef4444";
+      svg += '<rect x="' + (cx - bw / 2) + '" y="' + top + '" width="' + bw + '" height="' + h + '" rx="2" fill="' + col + '" opacity=".75"><title>' +
+        months[i] + ": " + money(v, true) + '</title></rect>';
+      svg += '<text x="' + cx + '" y="' + (H - 10) + '" text-anchor="middle" font-size="8" font-family="Consolas,monospace" fill="#888">' + labels[i] + '</text>';
+    });
+    svg += '<text x="' + pl + '" y="' + (pt - 8) + '" font-size="8" font-family="Consolas,monospace" fill="#888">KSEI MONTHLY FLOW (IDR)</text>';
+    svg += '</svg>';
+    el.innerHTML = svg;
+    const mix = ticker[8] && ticker[8][ticker[8].length - 1];
+    const cats = ["Insurance","Corporate","Pension","Inv. Bank","Retail","Mutual Fund","Securities","Foundation","Others"];
+    const total = (mix || []).reduce((a, b) => a + (b || 0), 0) || 1;
+    const top = (mix || []).map((v, i) => ({ name: cats[i], pct: (v || 0) / total * 100 }))
+      .sort((a, b) => b.pct - a.pct).slice(0, 4);
+    $("#symbolNote").textContent = "Latest ownership mix: " + top.map((x) => x.name + " " + x.pct.toFixed(1) + "%").join(" \u00b7 ") +
+      " \u00b7 KSEI monthly ownership, not daily buy/sell.";
+  }
+
+  function closeSymbol(){
+    $("#symbolModal").hidden = true;
   }
 
   async function setView(next){
@@ -2223,14 +2510,20 @@
   $("#rangeBucketDay").onclick = () => { range.bucket = "day"; setRangeToggles(); if (range.loaded) loadRange(); };
   $("#rangeBucketWeek").onclick = () => { range.bucket = "week"; setRangeToggles(); if (range.loaded) loadRange(); };
   $("#rangeBuyToggle").onclick = () => {
-    if (range.buy && !range.sell) return;
+    if (range.buy && !range.sell && !range.net) return;
     range.buy = !range.buy;
     setRangeToggles();
     if (range.loaded) renderRangeChart();
   };
   $("#rangeSellToggle").onclick = () => {
-    if (range.sell && !range.buy) return;
+    if (range.sell && !range.buy && !range.net) return;
     range.sell = !range.sell;
+    setRangeToggles();
+    if (range.loaded) renderRangeChart();
+  };
+  $("#rangeNetToggle").onclick = () => {
+    if (range.net && !range.buy && !range.sell) return;
+    range.net = !range.net;
     setRangeToggles();
     if (range.loaded) renderRangeChart();
   };
@@ -2247,6 +2540,33 @@
       renderRangeTable();
     };
   });
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest(".chart-btn");
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openSymbol(btn.dataset.kind, btn.dataset.code);
+  }, true);
+  $("#symbolClose").onclick = closeSymbol;
+  $("#symbolModal").addEventListener("click", (e) => { if (e.target.id === "symbolModal") closeSymbol(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSymbol(); });
+  $("#symbolDay").onclick = () => { sym.bucket = "day"; symbolControls(); if (sym.kind !== "monthly") loadSymbol(); };
+  $("#symbolWeek").onclick = () => { sym.bucket = "week"; symbolControls(); if (sym.kind !== "monthly") loadSymbol(); };
+  $("#symbolBuy").onclick = () => {
+    if (sym.buy && !sym.sell && !sym.net) return;
+    sym.buy = !sym.buy; symbolControls(); if (sym.kind !== "monthly") renderSymbolChart();
+  };
+  $("#symbolSell").onclick = () => {
+    if (sym.sell && !sym.buy && !sym.net) return;
+    sym.sell = !sym.sell; symbolControls(); if (sym.kind !== "monthly") renderSymbolChart();
+  };
+  $("#symbolNet").onclick = () => {
+    if (sym.net && !sym.buy && !sym.sell) return;
+    sym.net = !sym.net; symbolControls(); if (sym.kind !== "monthly") renderSymbolChart();
+  };
+  $("#symbolIdr").onclick = () => { sym.unit = "idr"; symbolControls(); if (sym.kind !== "monthly") renderSymbolChart(); };
+  $("#symbolShares").onclick = () => { sym.unit = "shares"; symbolControls(); if (sym.kind !== "monthly") renderSymbolChart(); };
 
   setView("monthly");
 })();
