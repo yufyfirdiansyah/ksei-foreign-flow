@@ -260,6 +260,26 @@
   .range-actions .rlabel{font-family:var(--mono);font-size:8px;color:var(--dim);letter-spacing:.08em;margin-left:4px}
   .range-actions .rspacer{margin-left:auto}
   .range-actions .btn.on{background:var(--gold);border-color:var(--gold);color:#09090b;font-weight:700}
+  .range-fields{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 14px 4px}
+  .range-group{display:flex;align-items:center;gap:5px}
+  .range-group .rg-label{font-family:var(--mono);font-size:8.5px;color:var(--dim);letter-spacing:.08em;margin-right:2px}
+  .range-group select{background:#0a0a0d;border:1px solid var(--line);color:var(--txt);border-radius:7px;
+    padding:6px 8px;font:inherit;font-size:9.5px;font-family:var(--mono);outline:none;height:31px}
+  .range-group select:focus{border-color:rgba(229,185,62,.5)}
+  .range-group select:disabled{color:#555;opacity:.7}
+  #rangeFromDate,#rangeToDate{width:62px}
+  #rangeFromMonth,#rangeToMonth{width:104px}
+  #rangeFromYear,#rangeToYear{width:76px}
+  .rc-icon{display:inline-flex;align-items:center;justify-content:center;width:31px;height:31px;
+    background:transparent;border:1px solid var(--line);border-radius:7px;color:var(--gold);cursor:pointer}
+  .rc-icon:hover{border-color:rgba(229,185,62,.5);background:rgba(229,185,62,.06)}
+  .rc-icon svg{width:14px;height:14px}
+  .range-popover{position:fixed;z-index:70;width:320px;background:#0b0b0f;border:1px solid rgba(229,185,62,.3);
+    border-radius:10px;box-shadow:0 18px 48px rgba(0,0,0,.55);padding:9px 10px 10px}
+  .range-popover .rc-head{margin-bottom:5px}
+  .rc-close{background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:6px;
+    width:24px;height:24px;line-height:1;cursor:pointer;font-size:14px;margin-left:2px}
+  .rc-close:hover{color:var(--bright);border-color:rgba(255,255,255,.25)}
   .range-chart-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 14px 0}
   .range-chart-head .rlabel{font-family:var(--mono);font-size:8px;color:var(--dim);letter-spacing:.08em;margin-right:2px}
   .range-chart-head button{background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:999px;
@@ -272,6 +292,7 @@
     .plots{grid-template-columns:1fr}
     .mini-grid{grid-template-columns:1fr}
     .range-calendars{grid-template-columns:1fr}
+    .range-fields{gap:8px}
     .searchbox input{width:220px}
   }
   @media (max-width:640px){
@@ -512,22 +533,24 @@
       <div class="ph">
         <div><div class="pt">Range Explorer</div><div class="ps">Date to date · aggregation and weekly view</div></div>
       </div>
-      <div class="range-calendars">
-        <div class="range-cal">
-          <div class="rc-head">
-            <button type="button" class="rc-nav" id="rangeFromPrev" aria-label="Previous month">?</button>
-            <span id="rangeFromTitle">November 2026</span>
-            <button type="button" class="rc-nav" id="rangeFromNext" aria-label="Next month">?</button>
-          </div>
-          <div class="rc-grid" id="rangeFromGrid"></div>
+      <div class="range-fields">
+        <div class="range-group">
+          <span class="rg-label">FROM</span>
+          <select id="rangeFromDate" aria-label="From date" disabled><option value="">Date</option></select>
+          <select id="rangeFromMonth" aria-label="From month"><option value="">Month</option></select>
+          <select id="rangeFromYear" aria-label="From year"><option value="">Year</option></select>
+          <button type="button" class="rc-icon" id="rangeFromBtn" aria-label="Open from calendar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"></rect><line x1="16" y1="3" x2="16" y2="7"></line><line x1="8" y1="3" x2="8" y2="7"></line><line x1="3" y1="11" x2="21" y2="11"></line></svg>
+          </button>
         </div>
-        <div class="range-cal">
-          <div class="rc-head">
-            <button type="button" class="rc-nav" id="rangeToPrev" aria-label="Previous month">?</button>
-            <span id="rangeToTitle">December 2026</span>
-            <button type="button" class="rc-nav" id="rangeToNext" aria-label="Next month">?</button>
-          </div>
-          <div class="rc-grid" id="rangeToGrid"></div>
+        <div class="range-group">
+          <span class="rg-label">TO</span>
+          <select id="rangeToDate" aria-label="To date" disabled><option value="">Date</option></select>
+          <select id="rangeToMonth" aria-label="To month"><option value="">Month</option></select>
+          <select id="rangeToYear" aria-label="To year"><option value="">Year</option></select>
+          <button type="button" class="rc-icon" id="rangeToBtn" aria-label="Open to calendar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"></rect><line x1="16" y1="3" x2="16" y2="7"></line><line x1="8" y1="3" x2="8" y2="7"></line><line x1="3" y1="11" x2="21" y2="11"></line></svg>
+          </button>
         </div>
       </div>
       <div class="range-actions">
@@ -539,6 +562,15 @@
         <button type="button" id="rangeBucketDay" class="btn on">DAILY</button>
         <button type="button" id="rangeBucketWeek" class="btn">WEEKLY</button>
         <button type="button" class="btn" id="rangeLogout">LOCK</button>
+      </div>
+      <div class="range-popover" id="rangePopover" hidden>
+        <div class="rc-head">
+          <button type="button" class="rc-nav" id="rangePopPrev" aria-label="Previous month">?</button>
+          <span id="rangePopTitle"></span>
+          <button type="button" class="rc-nav" id="rangePopNext" aria-label="Next month">?</button>
+          <button type="button" class="rc-close" id="rangePopClose" aria-label="Close calendar">?</button>
+        </div>
+        <div class="rc-grid" id="rangePopGrid"></div>
       </div>
     </section>
 
@@ -1215,7 +1247,11 @@
   const daily = { date: "", rows: [], summary: null, q: "", sortKey: "net_value", sortDir: -1, page: 1 };
   const weekly = { month: WEEKLY_MONTH, week: 0, rows: [], summary: null, q: "", sortKey: "net_value", sortDir: -1, page: 1, status: "loading", complete: false, inProgress: false };
   const range = {
-    start: "", end: "", fromMonth: "2026-11", toMonth: "2026-12", bucket: "day", buy: true, sell: true, unit: "idr",
+    start: "", end: "",
+    fromYear: "", fromMonth: "", fromDate: "",
+    toYear: "", toMonth: "", toDate: "",
+    popKind: null, popMonth: "",
+    bucket: "day", buy: true, sell: true, unit: "idr",
     series: [], rows: [], summary: null, coverage: null, q: "",
     sortKey: "net_value", sortDir: -1, page: 1, loaded: false
   };
@@ -1595,74 +1631,196 @@
     return M[Number(month.slice(5, 7)) - 1] + " " + month.slice(0, 4);
   }
 
-  function renderRangeCalendar(kind){
-    const isFrom = kind === "from";
-    const month = isFrom ? range.fromMonth : range.toMonth;
-    const titleEl = isFrom ? $("#rangeFromTitle") : $("#rangeToTitle");
-    const gridEl = isFrom ? $("#rangeFromGrid") : $("#rangeToGrid");
-    const prevEl = isFrom ? $("#rangeFromPrev") : $("#rangeToPrev");
-    const nextEl = isFrom ? $("#rangeFromNext") : $("#rangeToNext");
-    titleEl.textContent = monthLabel(month);
-    const idx = RANGE_MONTHS.indexOf(month);
-    prevEl.disabled = idx <= 0;
-    nextEl.disabled = idx < 0 || idx >= RANGE_MONTHS.length - 1;
-    const year = Number(month.slice(0, 4)), mon = Number(month.slice(5, 7));
-    const first = new Date(Date.UTC(year, mon - 1, 1));
-    const days = new Date(Date.UTC(year, mon, 0)).getUTCDate();
-    const lead = (first.getUTCDay() + 6) % 7;
-    const today = (meta && meta.status && meta.status.today) || "";
-    const between = range.start && range.end && range.start.slice(0, 7) === range.end.slice(0, 7) && month === range.start.slice(0, 7);
-    let html = ["Mo","Tu","We","Th","Fr","Sa","Su"].map((d) => '<div class="rc-dow">' + d + '</div>').join("");
-    for (let i = 0; i < lead; i++) html += '<div class="rc-day other"></div>';
-    for (let day = 1; day <= days; day++){
-      const iso = month + "-" + String(day).padStart(2, "0");
-      const classes = ["rc-day"];
-      let disabled = !rangeAvailable.has(iso);
-      if (!isFrom && range.start && iso < range.start) disabled = true;
-      if (disabled) classes.push("off");
-      if ((isFrom && iso === range.start) || (!isFrom && iso === range.end)) classes.push("sel");
-      if (between && iso > range.start && iso < range.end) classes.push("inrange");
-      if (iso === today) classes.push("today");
-      html += '<div class="' + classes.join(" ") + '" data-date="' + iso + '" data-kind="' + kind + '">' + day + '</div>';
-    }
-    gridEl.innerHTML = html;
-    gridEl.querySelectorAll(".rc-day[data-date]").forEach((cell) => {
-      cell.onclick = () => {
-        if (cell.classList.contains("off")) return;
-        selectRangeDate(cell.dataset.kind, cell.dataset.date);
-      };
-    });
+  function rangeYears(){
+    return [...new Set(RANGE_MONTHS.map((m) => m.slice(0, 4)))].sort();
   }
 
-  function renderRangeCalendars(){
-    renderRangeCalendar("from");
-    renderRangeCalendar("to");
-    updateRangeSummary();
+  function rangeMonthsForYear(year){
+    return RANGE_MONTHS.filter((m) => m.slice(0, 4) === year);
+  }
+
+  function groupValue(kind, key){
+    return kind === "from" ? range["from" + key] : range["to" + key];
+  }
+
+  function setGroupValue(kind, key, value){
+    if (kind === "from") range["from" + key] = value;
+    else range["to" + key] = value;
+  }
+
+  function clearGroup(kind){
+    setGroupValue(kind, "Year", "");
+    setGroupValue(kind, "Month", "");
+    setGroupValue(kind, "Date", "");
+  }
+
+  function isoForGroup(kind){
+    const year = groupValue(kind, "Year");
+    const month = groupValue(kind, "Month");
+    const day = groupValue(kind, "Date");
+    return year && month && day ? year + "-" + month + "-" + day : "";
+  }
+
+  function daysInMonth(year, month){
+    return new Date(Date.UTC(Number(year), Number(month), 0)).getUTCDate();
+  }
+
+  function normalizeGroup(kind){
+    let year = groupValue(kind, "Year");
+    let month = groupValue(kind, "Month");
+    let day = groupValue(kind, "Date");
+    if (!year || !month) day = "";
+    if (year && month && day && Number(day) > daysInMonth(year, month)) day = "";
+    if (day){
+      const iso = year + "-" + month + "-" + day;
+      if (!rangeAvailable.has(iso)) day = "";
+      if (kind === "to" && range.start && iso < range.start) day = "";
+    }
+    setGroupValue(kind, "Year", year);
+    setGroupValue(kind, "Month", month);
+    setGroupValue(kind, "Date", day);
+  }
+
+  function populateRangeGroup(kind){
+    const year = groupValue(kind, "Year");
+    const month = groupValue(kind, "Month");
+    const dateEl = $("#range" + (kind === "from" ? "From" : "To") + "Date");
+    const monthEl = $("#range" + (kind === "from" ? "From" : "To") + "Month");
+    const yearEl = $("#range" + (kind === "from" ? "From" : "To") + "Year");
+    const monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    const years = rangeYears();
+    yearEl.innerHTML = '<option value="">Year</option>' + years.map((y) => '<option value="' + y + '">' + y + '</option>').join("");
+    yearEl.value = year;
+    const months = year ? rangeMonthsForYear(year) : RANGE_MONTHS;
+    const minMonth = kind === "to" && range.start ? range.start.slice(0, 7) : "";
+    monthEl.innerHTML = '<option value="">Month</option>' + months.map((m) => {
+      const value = m.slice(5, 7);
+      const disabled = minMonth && m < minMonth ? ' disabled' : "";
+      return '<option value="' + value + '"' + disabled + '>' + monthNames[Number(value) - 1] + '</option>';
+    }).join("");
+    monthEl.value = month;
+    let html = '<option value="">Date</option>';
+    if (year && month){
+      const total = daysInMonth(year, month);
+      for (let day = 1; day <= total; day++){
+        const iso = year + "-" + month + "-" + String(day).padStart(2, "0");
+        let disabled = !rangeAvailable.has(iso);
+        if (kind === "to" && range.start && iso < range.start) disabled = true;
+        html += '<option value="' + String(day).padStart(2, "0") + '"' + (disabled ? " disabled" : "") + '>' + day + '</option>';
+      }
+    }
+    dateEl.innerHTML = html;
+    dateEl.disabled = !(year && month);
+    dateEl.value = groupValue(kind, "Date");
+  }
+
+  function populateRangeFields(){
+    populateRangeGroup("from");
+    populateRangeGroup("to");
   }
 
   function updateRangeSummary(){
+    range.start = isoForGroup("from");
+    range.end = isoForGroup("to");
     $("#rangeSummary").textContent = "From: " + (range.start || "?") + " ? To: " + (range.end || "?");
     $("#rangeApply").disabled = !(range.start && range.end && range.start <= range.end);
   }
 
-  function selectRangeDate(kind, iso){
-    if (kind === "from"){
-      range.start = iso;
-      if (range.end && range.end < range.start) range.end = "";
-      range.toMonth = iso.slice(0, 7);
-    } else {
-      if (range.start && iso < range.start) return;
-      range.end = iso;
-    }
-    renderRangeCalendars();
+  function syncRangeFields(){
+    normalizeGroup("from");
+    range.start = isoForGroup("from");
+    if (range.start && range.toYear && range.toMonth && range.toYear + "-" + range.toMonth < range.start.slice(0, 7)) clearGroup("to");
+    normalizeGroup("to");
+    range.end = isoForGroup("to");
+    if (range.start && range.end && range.end < range.start) clearGroup("to");
+    populateRangeFields();
+    updateRangeSummary();
   }
 
-  function shiftRangeMonth(kind, delta){
-    const key = kind === "from" ? "fromMonth" : "toMonth";
-    const idx = RANGE_MONTHS.indexOf(range[key]);
+  function setGroupFromIso(kind, iso){
+    const parts = iso.split("-");
+    if (kind === "to" && range.start && iso < range.start) return;
+    setGroupValue(kind, "Year", parts[0]);
+    setGroupValue(kind, "Month", parts[1]);
+    setGroupValue(kind, "Date", parts[2]);
+    if (kind === "from" && range.end && range.end < iso) clearGroup("to");
+    syncRangeFields();
+    closeRangePopover();
+  }
+
+  function renderRangePopover(){
+    const pop = $("#rangePopover");
+    if (pop.hidden || !range.popKind) return;
+    const month = range.popMonth;
+    const idx = RANGE_MONTHS.indexOf(month);
+    $("#rangePopTitle").textContent = monthLabel(month);
+    $("#rangePopPrev").disabled = idx <= 0;
+    $("#rangePopNext").disabled = idx < 0 || idx >= RANGE_MONTHS.length - 1;
+    const year = Number(month.slice(0, 4)), mon = Number(month.slice(5, 7));
+    const first = new Date(Date.UTC(year, mon - 1, 1));
+    const total = new Date(Date.UTC(year, mon, 0)).getUTCDate();
+    const lead = (first.getUTCDay() + 6) % 7;
+    const selected = range.popKind === "from" ? range.start : range.end;
+    const between = range.start && range.end && range.start.slice(0, 7) === range.end.slice(0, 7) && month === range.start.slice(0, 7);
+    let html = ["Mo","Tu","We","Th","Fr","Sa","Su"].map((d) => '<div class="rc-dow">' + d + '</div>').join("");
+    for (let i = 0; i < lead; i++) html += '<div class="rc-day other"></div>';
+    for (let day = 1; day <= total; day++){
+      const iso = month + "-" + String(day).padStart(2, "0");
+      const classes = ["rc-day"];
+      let disabled = !rangeAvailable.has(iso);
+      if (range.popKind === "to" && range.start && iso < range.start) disabled = true;
+      if (disabled) classes.push("off");
+      if (iso === selected) classes.push("sel");
+      if (between && iso > range.start && iso < range.end) classes.push("inrange");
+      html += '<div class="' + classes.join(" ") + '" data-date="' + iso + '">' + day + '</div>';
+    }
+    const grid = $("#rangePopGrid");
+    grid.innerHTML = html;
+    grid.querySelectorAll(".rc-day[data-date]").forEach((cell) => {
+      cell.onclick = () => {
+        if (cell.classList.contains("off")) return;
+        setGroupFromIso(range.popKind, cell.dataset.date);
+      };
+    });
+  }
+
+  function positionRangePopover(button){
+    const pop = $("#rangePopover");
+    pop.hidden = false;
+    const rect = button.getBoundingClientRect();
+    const width = pop.offsetWidth || 320;
+    const height = pop.offsetHeight || 300;
+    let left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+    let top = rect.bottom + 6;
+    if (top + height > window.innerHeight - 8) top = Math.max(8, rect.top - height - 6);
+    pop.style.left = left + "px";
+    pop.style.top = top + "px";
+  }
+
+  function openRangePopover(kind, button){
+    range.popKind = kind;
+    const year = groupValue(kind, "Year");
+    const month = groupValue(kind, "Month");
+    let preferred = year && month ? year + "-" + month : "";
+    if (!preferred && kind === "to" && range.start) preferred = range.start.slice(0, 7);
+    if (!preferred) preferred = kind === "from" ? "2026-11" : "2026-12";
+    if (!RANGE_MONTHS.includes(preferred)) preferred = RANGE_MONTHS[RANGE_MONTHS.length - 1];
+    range.popMonth = preferred;
+    $("#rangePopover").hidden = false;
+    renderRangePopover();
+    positionRangePopover(button);
+  }
+
+  function closeRangePopover(){
+    $("#rangePopover").hidden = true;
+    range.popKind = null;
+  }
+
+  function shiftRangePopover(delta){
+    const idx = RANGE_MONTHS.indexOf(range.popMonth);
     const next = Math.max(0, Math.min(RANGE_MONTHS.length - 1, idx + delta));
-    range[key] = RANGE_MONTHS[next];
-    renderRangeCalendars();
+    range.popMonth = RANGE_MONTHS[next];
+    renderRangePopover();
   }
 
   function fillRangeSelectors(){
@@ -1670,11 +1828,9 @@
     const rows = ((meta.dates && meta.dates.dates) || []);
     const allowed = new Set(RANGE_MONTHS);
     rangeAvailable = new Set(rows.filter((r) => r.status === "ok" && allowed.has(r.date.slice(0, 7))).map((r) => r.date));
-    if (range.start && !rangeAvailable.has(range.start)) range.start = "";
-    if (range.end && !rangeAvailable.has(range.end)) range.end = "";
-    if (!RANGE_MONTHS.includes(range.fromMonth)) range.fromMonth = RANGE_MONTHS[1] || RANGE_MONTHS[0];
-    if (!RANGE_MONTHS.includes(range.toMonth)) range.toMonth = RANGE_MONTHS[RANGE_MONTHS.length - 1];
-    renderRangeCalendars();
+    normalizeGroup("from");
+    normalizeGroup("to");
+    syncRangeFields();
   }
 
   function setRangeStatus(text, ok){
@@ -2035,15 +2191,31 @@
 
   $("#rangeApply").onclick = loadRange;
   $("#rangeLogout").onclick = () => { clearAuth(); setView("monthly"); };
-  $("#rangeFromPrev").onclick = () => shiftRangeMonth("from", -1);
-  $("#rangeFromNext").onclick = () => shiftRangeMonth("from", 1);
-  $("#rangeToPrev").onclick = () => shiftRangeMonth("to", -1);
-  $("#rangeToNext").onclick = () => shiftRangeMonth("to", 1);
+  $("#rangeFromYear").onchange = (e) => { range.fromYear = e.target.value; syncRangeFields(); };
+  $("#rangeFromMonth").onchange = (e) => { range.fromMonth = e.target.value; syncRangeFields(); };
+  $("#rangeFromDate").onchange = (e) => { range.fromDate = e.target.value; syncRangeFields(); };
+  $("#rangeToYear").onchange = (e) => { range.toYear = e.target.value; syncRangeFields(); };
+  $("#rangeToMonth").onchange = (e) => { range.toMonth = e.target.value; syncRangeFields(); };
+  $("#rangeToDate").onchange = (e) => { range.toDate = e.target.value; syncRangeFields(); };
+  $("#rangeFromBtn").onclick = (e) => { e.stopPropagation(); openRangePopover("from", e.currentTarget); };
+  $("#rangeToBtn").onclick = (e) => { e.stopPropagation(); openRangePopover("to", e.currentTarget); };
+  $("#rangePopPrev").onclick = () => shiftRangePopover(-1);
+  $("#rangePopNext").onclick = () => shiftRangePopover(1);
+  $("#rangePopClose").onclick = closeRangePopover;
+  document.addEventListener("mousedown", (e) => {
+    const pop = $("#rangePopover");
+    if (!pop || pop.hidden) return;
+    if (pop.contains(e.target) || e.target.closest(".rc-icon")) return;
+    closeRangePopover();
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeRangePopover(); });
   $("#rangeClear").onclick = () => {
-    range.start = ""; range.end = ""; range.loaded = false;
+    clearGroup("from"); clearGroup("to");
+    range.loaded = false;
     $("#rangeContent").hidden = true;
     setRangeStatus("Select a start and end date to explore a range.", false);
-    renderRangeCalendars();
+    closeRangePopover();
+    syncRangeFields();
   };
   $("#rangeBucketDay").onclick = () => { range.bucket = "day"; setRangeToggles(); if (range.loaded) loadRange(); };
   $("#rangeBucketWeek").onclick = () => { range.bucket = "week"; setRangeToggles(); if (range.loaded) loadRange(); };
