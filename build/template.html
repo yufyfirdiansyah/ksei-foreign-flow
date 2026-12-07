@@ -1170,7 +1170,7 @@
   let meta = null;
   let weekOptions = null;
   const daily = { date: "", rows: [], summary: null, q: "", sortKey: "net_value", sortDir: -1, page: 1 };
-  const weekly = { month: WEEKLY_MONTH, week: 0, rows: [], summary: null, q: "", sortKey: "net_value", sortDir: -1, page: 1, status: "future", complete: false, inProgress: false };
+  const weekly = { month: WEEKLY_MONTH, week: 0, rows: [], summary: null, q: "", sortKey: "net_value", sortDir: -1, page: 1, status: "loading", complete: false, inProgress: false };
   const range = {
     start: "", end: "", bucket: "day", buy: true, sell: true, unit: "idr",
     series: [], rows: [], summary: null, coverage: null, q: "",
@@ -1240,6 +1240,9 @@
 
   function weeklyStatusLine(){
     const label = WEEKLY_MONTH + " W" + weekly.week;
+    if (weekly.status === "loading"){
+      return "<b>LOADING</b> ? " + label;
+    }
     if (weekly.inProgress){
       return '<b>IN PROGRESS</b> · ' + label + ' · <b>' + (weekly.days || 0) + "/" +
         (weekly.expected || 0) + " days</b> · provisional";
@@ -1825,7 +1828,11 @@
     try {
       await loadMeta();
       if (next === "daily") await loadDaily();
-      else if (next === "weekly") await loadWeekly();
+      else if (next === "weekly"){
+        weekly.status = "loading";
+        renderWeeklyStatus();
+        await loadWeekly();
+      }
       else if (range.loaded) renderRange();
     } catch (e) {
       if (e.message === "Unauthorized") return;
