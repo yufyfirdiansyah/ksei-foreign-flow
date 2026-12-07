@@ -291,6 +291,12 @@
     display:flex;align-items:center;justify-content:center;padding:18px}
   .symbol-modal{width:min(760px,96vw);max-height:90vh;overflow:auto;background:#0b0b0f;
     border:1px solid rgba(229,185,62,.28);border-radius:12px;box-shadow:0 24px 80px rgba(0,0,0,.65);padding:14px}
+  .symbol-max svg{width:12px;height:12px}
+  #symbolModal.full{padding:0;background:#09090b}
+  .symbol-modal.fullscreen{width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0;padding:14px 18px;
+    display:flex;flex-direction:column;overflow:hidden}
+  .symbol-modal.fullscreen .chartbox{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .symbol-modal.fullscreen .chartbox svg{width:100%;height:100%}
   .symbol-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
     padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:8px}
   .symbol-title{font-family:var(--mono);font-size:16px;font-weight:700;color:var(--bright);letter-spacing:.04em}
@@ -664,8 +670,13 @@
 <div class="modal-backdrop" id="symbolModal" hidden>
   <div class="symbol-modal" role="dialog" aria-modal="true" aria-label="Symbol chart">
     <div class="symbol-head">
-      <div><div class="symbol-title" id="symbolTitle">?</div><div class="symbol-sub" id="symbolSub"></div></div>
-      <button type="button" class="rc-close" id="symbolClose" aria-label="Close chart">&times;</button>
+      <div><div class="symbol-title" id="symbolTitle">&mdash;</div><div class="symbol-sub" id="symbolSub"></div></div>
+      <div style="display:flex;gap:5px;align-items:center">
+        <button type="button" class="rc-close symbol-max" id="symbolMax" aria-label="Maximize chart" title="Maximize chart">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+        </button>
+        <button type="button" class="rc-close" id="symbolClose" aria-label="Close chart">&times;</button>
+      </div>
     </div>
     <div class="symbol-controls" id="symbolControls">
       <span class="rlabel">BUCKET</span>
@@ -2312,6 +2323,7 @@
     }
     sym.code = code; sym.name = ""; sym.kind = kind; sym.start = start; sym.end = end;
     sym.bucket = bucket; sym.buy = true; sym.sell = true; sym.net = true; sym.unit = "idr";
+    setSymbolFullscreen(false);
     $("#symbolControls").hidden = false;
     $("#symbolModal").hidden = false;
     $("#symbolTitle").textContent = code;
@@ -2324,6 +2336,7 @@
     const D = window.KSEI_DATA;
     const months = D && D.months ? D.months : [];
     const ticker = D && D.tickers ? D.tickers.find((a) => a[0] === code) : null;
+    setSymbolFullscreen(false);
     $("#symbolModal").hidden = false;
     $("#symbolControls").hidden = true;
     $("#symbolTitle").textContent = code + (ticker ? "" : " \u00b7 not in KSEI");
@@ -2373,7 +2386,18 @@
       " \u00b7 KSEI monthly ownership, not daily buy/sell.";
   }
 
+  function setSymbolFullscreen(on){
+    const modal = document.querySelector(".symbol-modal");
+    if (!modal) return;
+    modal.classList.toggle("fullscreen", on);
+    $("#symbolModal").classList.toggle("full", on);
+    $("#symbolMax").setAttribute("aria-label", on ? "Restore chart" : "Maximize chart");
+    $("#symbolMax").title = on ? "Restore chart" : "Maximize chart";
+    document.body.style.overflow = on ? "hidden" : "";
+  }
+
   function closeSymbol(){
+    setSymbolFullscreen(false);
     $("#symbolModal").hidden = true;
   }
 
@@ -2575,8 +2599,18 @@
     openSymbol(btn.dataset.kind, btn.dataset.code);
   }, true);
   $("#symbolClose").onclick = closeSymbol;
+  $("#symbolMax").onclick = () => {
+    const modal = document.querySelector(".symbol-modal");
+    setSymbolFullscreen(!modal.classList.contains("fullscreen"));
+  };
   $("#symbolModal").addEventListener("click", (e) => { if (e.target.id === "symbolModal") closeSymbol(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSymbol(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const modal = document.querySelector(".symbol-modal");
+    if (!modal || $("#symbolModal").hidden) return;
+    if (modal.classList.contains("fullscreen")) setSymbolFullscreen(false);
+    else closeSymbol();
+  });
   $("#symbolDay").onclick = () => { sym.bucket = "day"; symbolControls(); if (sym.kind !== "monthly") loadSymbol(); };
   $("#symbolWeek").onclick = () => { sym.bucket = "week"; symbolControls(); if (sym.kind !== "monthly") loadSymbol(); };
   $("#symbolBuy").onclick = () => {
