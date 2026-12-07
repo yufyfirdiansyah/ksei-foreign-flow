@@ -6,6 +6,10 @@ equities, derived from the official KSEI month-end ownership archive
 
 Live: https://yufyfirdiansyah.github.io/ksei-foreign-flow/
 
+The page also has gated **DAILY** and **WEEKLY** tabs. Their data and auth are
+served by the private `ksei-daily-api` Vercel project (Turso store, IDX daily
+summary, GitHub Actions primary fetch plus local fallback).
+
 ## How it works
 
 ```text
