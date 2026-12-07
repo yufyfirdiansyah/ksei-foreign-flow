@@ -2151,7 +2151,7 @@
 
   function renderSymbolChart(){
     const el = $("#symbolChart");
-    $("#symbolNote").textContent = sym.bucket.toUpperCase() + " \u00b7 " + sym.unit.toUpperCase() + " \u00b7 " + sym.series.length + " points";
+    $("#symbolNote").textContent = (sym.bucket === "day" ? "DAILY" : "WEEKLY") + " \u00b7 " + sym.unit.toUpperCase() + " \u00b7 " + sym.series.length + " points";
     if (!sym.series.length){
       el.innerHTML = '<div class="empty">No data for this symbol in the selected period.</div>';
       return;
@@ -2245,7 +2245,7 @@
       const first = (j.rows && j.rows[0]) || null;
       if (first && first.name) sym.name = first.name;
       $("#symbolTitle").textContent = sym.code + (sym.name ? " \u00b7 " + sym.name : "");
-      $("#symbolSub").textContent = sym.start + " to " + sym.end + " \u00b7 " + sym.bucket.toUpperCase();
+      $("#symbolSub").textContent = sym.start + " to " + sym.end + " \u00b7 " + (sym.bucket === "day" ? "DAILY" : "WEEKLY");
       symbolControls();
       renderSymbolChart();
     } catch (e) {
@@ -2289,7 +2289,7 @@
     $("#symbolControls").hidden = false;
     $("#symbolModal").hidden = false;
     $("#symbolTitle").textContent = code;
-    $("#symbolSub").textContent = start + " to " + end + " \u00b7 " + bucket.toUpperCase();
+    $("#symbolSub").textContent = start + " to " + end + " \u00b7 " + (bucket === "day" ? "DAILY" : "WEEKLY");
     symbolControls();
     loadSymbol();
   }
