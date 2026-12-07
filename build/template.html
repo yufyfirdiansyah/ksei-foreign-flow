@@ -236,6 +236,30 @@
   .range-controls select:focus{border-color:rgba(229,185,62,.5)}
   .range-controls .rspacer{margin-left:auto}
   .range-controls .btn.on{background:var(--gold);border-color:var(--gold);color:#09090b;font-weight:700}
+  .range-calendars{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 14px 4px}
+  .range-cal{border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.015);padding:9px 10px 10px}
+  .rc-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;
+    font-family:var(--mono);font-size:9px;letter-spacing:.08em;color:var(--bright);text-transform:uppercase}
+  .rc-nav{background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:6px;
+    width:24px;height:24px;line-height:1;cursor:pointer;font-size:14px}
+  .rc-nav:hover:not(:disabled){color:var(--gold);border-color:rgba(229,185,62,.45)}
+  .rc-nav:disabled{opacity:.25;cursor:default}
+  .rc-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+  .rc-dow{text-align:center;font-family:var(--mono);font-size:7px;color:var(--dim);padding:3px 0;letter-spacing:.04em}
+  .rc-day{position:relative;text-align:center;font-family:var(--mono);font-size:9px;color:var(--txt);
+    border:1px solid transparent;border-radius:5px;padding:5px 0;cursor:pointer;user-select:none}
+  .rc-day:hover{border-color:rgba(229,185,62,.45);color:var(--gold)}
+  .rc-day.other{visibility:hidden;cursor:default}
+  .rc-day.off{color:#3f3f46;cursor:not-allowed;background:rgba(255,255,255,.015)}
+  .rc-day.off:hover{border-color:transparent;color:#3f3f46}
+  .rc-day.sel{background:var(--gold);border-color:var(--gold);color:#09090b;font-weight:700}
+  .rc-day.inrange{background:rgba(229,185,62,.14);color:var(--gold);border-color:rgba(229,185,62,.18)}
+  .rc-day.today{box-shadow:inset 0 0 0 1px rgba(229,185,62,.45)}
+  .range-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 14px 10px}
+  .range-summary{font-family:var(--mono);font-size:8.5px;color:var(--dim);min-width:230px}
+  .range-actions .rlabel{font-family:var(--mono);font-size:8px;color:var(--dim);letter-spacing:.08em;margin-left:4px}
+  .range-actions .rspacer{margin-left:auto}
+  .range-actions .btn.on{background:var(--gold);border-color:var(--gold);color:#09090b;font-weight:700}
   .range-chart-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 14px 0}
   .range-chart-head .rlabel{font-family:var(--mono);font-size:8px;color:var(--dim);letter-spacing:.08em;margin-right:2px}
   .range-chart-head button{background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:999px;
@@ -247,6 +271,7 @@
   @media (max-width:1000px){
     .plots{grid-template-columns:1fr}
     .mini-grid{grid-template-columns:1fr}
+    .range-calendars{grid-template-columns:1fr}
     .searchbox input{width:220px}
   }
   @media (max-width:640px){
@@ -487,12 +512,28 @@
       <div class="ph">
         <div><div class="pt">Range Explorer</div><div class="ps">Date to date · aggregation and weekly view</div></div>
       </div>
-      <div class="range-controls">
-        <label for="rangeStart">FROM</label>
-        <select id="rangeStart"></select>
-        <label for="rangeEnd">TO</label>
-        <select id="rangeEnd"></select>
-        <button type="button" class="btn" id="rangeApply">APPLY</button>
+      <div class="range-calendars">
+        <div class="range-cal">
+          <div class="rc-head">
+            <button type="button" class="rc-nav" id="rangeFromPrev" aria-label="Previous month">?</button>
+            <span id="rangeFromTitle">November 2026</span>
+            <button type="button" class="rc-nav" id="rangeFromNext" aria-label="Next month">?</button>
+          </div>
+          <div class="rc-grid" id="rangeFromGrid"></div>
+        </div>
+        <div class="range-cal">
+          <div class="rc-head">
+            <button type="button" class="rc-nav" id="rangeToPrev" aria-label="Previous month">?</button>
+            <span id="rangeToTitle">December 2026</span>
+            <button type="button" class="rc-nav" id="rangeToNext" aria-label="Next month">?</button>
+          </div>
+          <div class="rc-grid" id="rangeToGrid"></div>
+        </div>
+      </div>
+      <div class="range-actions">
+        <div class="range-summary" id="rangeSummary">From: ? ? To: ?</div>
+        <button type="button" class="btn" id="rangeClear">CLEAR</button>
+        <button type="button" class="btn" id="rangeApply" disabled>APPLY</button>
         <span class="rspacer"></span>
         <span class="rlabel">BUCKET</span>
         <button type="button" id="rangeBucketDay" class="btn on">DAILY</button>
@@ -1163,16 +1204,18 @@
   const ROLE_KEY = "ksei_dash_role";
   const PAGE = 50;
   const WEEKLY_MONTH = "2026-12";
+  const RANGE_MONTHS = ["2026-10", "2026-11", "2026-12"];
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
 
   let currentView = "monthly";
   let meta = null;
   let weekOptions = null;
+  let rangeAvailable = new Set();
   const daily = { date: "", rows: [], summary: null, q: "", sortKey: "net_value", sortDir: -1, page: 1 };
   const weekly = { month: WEEKLY_MONTH, week: 0, rows: [], summary: null, q: "", sortKey: "net_value", sortDir: -1, page: 1, status: "loading", complete: false, inProgress: false };
   const range = {
-    start: "", end: "", bucket: "day", buy: true, sell: true, unit: "idr",
+    start: "", end: "", fromMonth: "2026-11", toMonth: "2026-12", bucket: "day", buy: true, sell: true, unit: "idr",
     series: [], rows: [], summary: null, coverage: null, q: "",
     sortKey: "net_value", sortDir: -1, page: 1, loaded: false
   };
@@ -1547,23 +1590,91 @@
     return true;
   }
 
+  function monthLabel(month){
+    const M = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    return M[Number(month.slice(5, 7)) - 1] + " " + month.slice(0, 4);
+  }
+
+  function renderRangeCalendar(kind){
+    const isFrom = kind === "from";
+    const month = isFrom ? range.fromMonth : range.toMonth;
+    const titleEl = isFrom ? $("#rangeFromTitle") : $("#rangeToTitle");
+    const gridEl = isFrom ? $("#rangeFromGrid") : $("#rangeToGrid");
+    const prevEl = isFrom ? $("#rangeFromPrev") : $("#rangeToPrev");
+    const nextEl = isFrom ? $("#rangeFromNext") : $("#rangeToNext");
+    titleEl.textContent = monthLabel(month);
+    const idx = RANGE_MONTHS.indexOf(month);
+    prevEl.disabled = idx <= 0;
+    nextEl.disabled = idx < 0 || idx >= RANGE_MONTHS.length - 1;
+    const year = Number(month.slice(0, 4)), mon = Number(month.slice(5, 7));
+    const first = new Date(Date.UTC(year, mon - 1, 1));
+    const days = new Date(Date.UTC(year, mon, 0)).getUTCDate();
+    const lead = (first.getUTCDay() + 6) % 7;
+    const today = (meta && meta.status && meta.status.today) || "";
+    const between = range.start && range.end && range.start.slice(0, 7) === range.end.slice(0, 7) && month === range.start.slice(0, 7);
+    let html = ["Mo","Tu","We","Th","Fr","Sa","Su"].map((d) => '<div class="rc-dow">' + d + '</div>').join("");
+    for (let i = 0; i < lead; i++) html += '<div class="rc-day other"></div>';
+    for (let day = 1; day <= days; day++){
+      const iso = month + "-" + String(day).padStart(2, "0");
+      const classes = ["rc-day"];
+      let disabled = !rangeAvailable.has(iso);
+      if (!isFrom && range.start && iso < range.start) disabled = true;
+      if (disabled) classes.push("off");
+      if ((isFrom && iso === range.start) || (!isFrom && iso === range.end)) classes.push("sel");
+      if (between && iso > range.start && iso < range.end) classes.push("inrange");
+      if (iso === today) classes.push("today");
+      html += '<div class="' + classes.join(" ") + '" data-date="' + iso + '" data-kind="' + kind + '">' + day + '</div>';
+    }
+    gridEl.innerHTML = html;
+    gridEl.querySelectorAll(".rc-day[data-date]").forEach((cell) => {
+      cell.onclick = () => {
+        if (cell.classList.contains("off")) return;
+        selectRangeDate(cell.dataset.kind, cell.dataset.date);
+      };
+    });
+  }
+
+  function renderRangeCalendars(){
+    renderRangeCalendar("from");
+    renderRangeCalendar("to");
+    updateRangeSummary();
+  }
+
+  function updateRangeSummary(){
+    $("#rangeSummary").textContent = "From: " + (range.start || "?") + " ? To: " + (range.end || "?");
+    $("#rangeApply").disabled = !(range.start && range.end && range.start <= range.end);
+  }
+
+  function selectRangeDate(kind, iso){
+    if (kind === "from"){
+      range.start = iso;
+      if (range.end && range.end < range.start) range.end = "";
+      range.toMonth = iso.slice(0, 7);
+    } else {
+      if (range.start && iso < range.start) return;
+      range.end = iso;
+    }
+    renderRangeCalendars();
+  }
+
+  function shiftRangeMonth(kind, delta){
+    const key = kind === "from" ? "fromMonth" : "toMonth";
+    const idx = RANGE_MONTHS.indexOf(range[key]);
+    const next = Math.max(0, Math.min(RANGE_MONTHS.length - 1, idx + delta));
+    range[key] = RANGE_MONTHS[next];
+    renderRangeCalendars();
+  }
+
   function fillRangeSelectors(){
     if (!meta) return;
     const rows = ((meta.dates && meta.dates.dates) || []);
-    const currentMonth = ((meta.status && meta.status.today) || "").slice(0, 7);
-    const months = new Set();
-    rows.forEach((r) => months.add(r.date.slice(0, 7)));
-    const allowed = new Set([...months].filter((m) => m === currentMonth || monthComplete(m, rows)));
-    const dates = rows.filter((r) => r.status === "ok" && allowed.has(r.date.slice(0, 7))).map((r) => r.date).sort();
-    if (range.start && !dates.includes(range.start)) range.start = "";
-    if (range.end && !dates.includes(range.end)) range.end = "";
-    const blank = '<option value="">Select date</option>';
-    $("#rangeStart").innerHTML = blank + dates.map((d) => '<option value="' + d + '"' + (d === range.start ? " selected" : "") + '>' + d + '</option>').join("");
-    $("#rangeEnd").innerHTML = blank + dates.map((d) => '<option value="' + d + '"' + (d === range.end ? " selected" : "") + '>' + d + '</option>').join("");
-    if (!dates.length){
-      $("#rangeStart").innerHTML = '<option value="">No data</option>';
-      $("#rangeEnd").innerHTML = '<option value="">No data</option>';
-    }
+    const allowed = new Set(RANGE_MONTHS);
+    rangeAvailable = new Set(rows.filter((r) => r.status === "ok" && allowed.has(r.date.slice(0, 7))).map((r) => r.date));
+    if (range.start && !rangeAvailable.has(range.start)) range.start = "";
+    if (range.end && !rangeAvailable.has(range.end)) range.end = "";
+    if (!RANGE_MONTHS.includes(range.fromMonth)) range.fromMonth = RANGE_MONTHS[1] || RANGE_MONTHS[0];
+    if (!RANGE_MONTHS.includes(range.toMonth)) range.toMonth = RANGE_MONTHS[RANGE_MONTHS.length - 1];
+    renderRangeCalendars();
   }
 
   function setRangeStatus(text, ok){
@@ -1746,8 +1857,8 @@
   }
 
   async function loadRange(){
-    const start = $("#rangeStart").value;
-    const end = $("#rangeEnd").value;
+    const start = range.start;
+    const end = range.end;
     if (!start || !end){
       setRangeStatus("Select both start and end date.", false);
       $("#rangeContent").hidden = true;
@@ -1924,8 +2035,16 @@
 
   $("#rangeApply").onclick = loadRange;
   $("#rangeLogout").onclick = () => { clearAuth(); setView("monthly"); };
-  $("#rangeStart").onchange = () => { range.start = $("#rangeStart").value; };
-  $("#rangeEnd").onchange = () => { range.end = $("#rangeEnd").value; };
+  $("#rangeFromPrev").onclick = () => shiftRangeMonth("from", -1);
+  $("#rangeFromNext").onclick = () => shiftRangeMonth("from", 1);
+  $("#rangeToPrev").onclick = () => shiftRangeMonth("to", -1);
+  $("#rangeToNext").onclick = () => shiftRangeMonth("to", 1);
+  $("#rangeClear").onclick = () => {
+    range.start = ""; range.end = ""; range.loaded = false;
+    $("#rangeContent").hidden = true;
+    setRangeStatus("Select a start and end date to explore a range.", false);
+    renderRangeCalendars();
+  };
   $("#rangeBucketDay").onclick = () => { range.bucket = "day"; setRangeToggles(); if (range.loaded) loadRange(); };
   $("#rangeBucketWeek").onclick = () => { range.bucket = "week"; setRangeToggles(); if (range.loaded) loadRange(); };
   $("#rangeBuyToggle").onclick = () => {
