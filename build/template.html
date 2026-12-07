@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>KSEI Foreign Flow · yufy.info</title>
-<meta name="description" content="Monthly foreign ownership flow across 1,000+ Indonesian equities, derived from KSEI month-end ownership balances (11 snapshots of 2026)." />
+<title>IDX/BEI Foreign Flow · yufy.info</title>
+<meta name="description" content="Foreign flow across 1,000+ Indonesian equities from IDX/BEI market data." />
 <meta property="og:site_name" content="yufy.info" />
-<meta property="og:title" content="KSEI Foreign Flow · yufy.info" />
-<meta property="og:description" content="Monthly foreign ownership flow across 1,000+ Indonesian equities from KSEI month-end balances." />
+<meta property="og:title" content="IDX/BEI Foreign Flow · yufy.info" />
+<meta property="og:description" content="Foreign flow across Indonesian equities from IDX/BEI market data." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2309090b'/%3E%3Cpath d='M32 12 12 22l20 10 20-10-20-10Z' fill='none' stroke='%23E5B93E' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M12 42l20 10 20-10M12 32l20 10 20-10' fill='none' stroke='%23E5B93E' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E" />
 <style>
   :root{
@@ -262,8 +262,8 @@
         </svg>
       </div>
       <div>
-        <h1>yufy.info <b>· KSEI Foreign Flow</b></h1>
-        <div class="sub">Ownership terminal · month-end balance · <span id="snapCount">—</span> snapshots · <span id="through">—</span></div>
+        <h1>yufy.info <b>· IDX/BEI Foreign Flow</b></h1>
+        <div class="sub" id="brandSub">Ownership terminal · month-end balance · <span id="snapCount">—</span> snapshots · <span id="through">—</span></div>
       </div>
     </div>
     <div class="hd-right">
@@ -271,7 +271,7 @@
       <label class="toggle" id="anomWrap" title="Flagged rows (share-count change or >=10pp jump) are excluded from aggregates, charts and screener">
         <input type="checkbox" id="anomToggle" /> <span>Include CA / reclass</span>
       </label>
-      <span class="tag gold" id="modeTag">KSEI · MONTHLY</span>
+      <span class="tag gold" id="modeTag">IDX/BEI · MONTHLY</span>
     </div>
   </header>
 
@@ -419,6 +419,8 @@
       <span class="spacer"></span>
       <button type="button" class="btn" id="weeklyLogout">LOCK</button>
     </div>
+    <div class="empty" id="weeklyEmpty" hidden>Weekly data will appear after the first complete week.</div>
+    <div id="weeklyContent" hidden>
     <section class="kpis" id="weeklyKpis"></section>
     <div class="mini-grid">
       <div class="panel">
@@ -460,13 +462,11 @@
       </div>
       <div class="pager" id="weeklyPager"></div>
     </section>
+    </div>
   </section>
 
   <footer>
-    <div><b>Source:</b> KSEI Balancepos (month-end ownership) · <span id="footSnaps">—</span> snapshots · 1.002 EQUITY instruments.</div>
-    <div><b>Method:</b> foreign flow = Δ foreign shares month-over-month × latest price (IDR). This is a derived ownership-balance metric, not daily net foreign trading flow.</div>
-    <div><b>Flags:</b> <b>CA</b> = share count changed (split / rights); <b>RECLASS</b> = |Δ foreign ownership| ≥ 10 pp. Flagged rows are excluded from aggregates, charts and the screener by default; toggle "Include CA / reclass" to see them.</div>
-    <div style="margin-top:5px;color:#666">KSEI Foreign Flow · yufy.info · public dashboard · updated monthly</div>
+    <div id="footTag">IDX/BEI Foreign Flow · yufy.info · public dashboard · updated monthly</div>
   </footer>
 </div>
 
@@ -1004,7 +1004,6 @@
     ROWS = compute(mi);
     PREVROWS = mi > 0 ? compute(mi - 1) : [];
     $("#snapCount").textContent = N;
-    $("#footSnaps").textContent = N;
     $("#through").textContent = "as of " + MONTHS[mi];
     renderChips();
     renderKPIs();
@@ -1047,7 +1046,7 @@
     const blob = new Blob([lines.join("\n")], { type: "text/csv" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "ksei_foreign_flow_" + MONTHS[mi] + ".csv";
+    a.download = "idx_bei_foreign_flow_" + MONTHS[mi] + ".csv";
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -1071,13 +1070,15 @@
   const TOKEN_KEY = "ksei_dash_token";
   const ROLE_KEY = "ksei_dash_role";
   const PAGE = 50;
+  const VISIBLE_START = "2026-12-04";
+  const WEEKLY_MONTH = "2026-12";
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
 
   let currentView = "monthly";
   let meta = null;
   const daily = { date: "", rows: [], summary: null, q: "", sortKey: "net_value", sortDir: -1, page: 1 };
-  const weekly = { month: "", week: 1, rows: [], summary: null, q: "", sortKey: "net_value", sortDir: -1, page: 1 };
+  const weekly = { month: WEEKLY_MONTH, week: 1, rows: [], summary: null, q: "", sortKey: "net_value", sortDir: -1, page: 1, complete: false };
 
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
   const norm = (v) => String(v || "").toUpperCase().replace(/\.JK\b/g, "").replace(/[^A-Z0-9]/g, "");
@@ -1132,22 +1133,33 @@
     return "—";
   }
 
-  function statusLine(s, weeklyMode){
+  function dailyStatusLine(s){
     if (!s) return "Status unavailable.";
-    const prefix = weeklyMode ? "Weekly built from daily data · " : "";
-    return prefix + "<b>" + (s.stale ? "DATA GAPS" : "CURRENT") + "</b> · last <b>" +
-      esc(s.last_date || "—") + "</b> · expected " + esc(s.expected_last_date || "—") +
-      " · " + (s.days_behind || 0) + " behind · " + (s.missing_count || 0) +
-      " missing · <b>" + sourceLabel(s.last_source) + "</b>";
+    const behind = Number(s.days_behind || 0);
+    return "<b>" + (behind > 0 ? "BEHIND " + behind + " SESSION" + (behind > 1 ? "S" : "") : "CURRENT") +
+      "</b> · last <b>" + esc(s.last_date || "—") + "</b> · <b>" + sourceLabel(s.last_source) + "</b>";
+  }
+
+  function weeklyStatusLine(){
+    if (!weekly.complete){
+      return "<b>WEEKLY EMPTY</b> · waiting for first complete week · <b>" + WEEKLY_MONTH + " W" + weekly.week + "</b>";
+    }
+    return "<b>CURRENT</b> · " + WEEKLY_MONTH + " W" + weekly.week + " complete · <b>" +
+      (weekly.days || 0) + "/" + (weekly.expected || 0) + " days</b>";
   }
 
   function renderStatus(){
     const s = meta && meta.status;
-    for (const id of ["#dailyStatus", "#weeklyStatus"]){
-      const el = $(id);
-      el.innerHTML = statusLine(s, id === "#weeklyStatus");
-      el.classList.toggle("ok", !!(s && !s.stale));
-    }
+    const el = $("#dailyStatus");
+    el.innerHTML = dailyStatusLine(s);
+    el.classList.toggle("ok", !!(s && Number(s.days_behind || 0) === 0));
+    renderWeeklyStatus();
+  }
+
+  function renderWeeklyStatus(){
+    const el = $("#weeklyStatus");
+    el.innerHTML = weeklyStatusLine();
+    el.classList.toggle("ok", !!weekly.complete);
   }
 
   function weekMax(month){
@@ -1167,27 +1179,23 @@
   function fillSelectors(){
     const s = meta.status || {};
     const dates = ((meta.dates && meta.dates.dates) || []).filter((r) => r.status === "ok");
-    const okDates = dates.map((r) => r.date);
-    const byDate = new Map(dates.map((r) => [r.date, r]));
+    const visibleDates = dates.filter((r) => r.date >= VISIBLE_START);
+    const okDates = visibleDates.map((r) => r.date);
+    const byDate = new Map(visibleDates.map((r) => [r.date, r]));
     if (!daily.date || !okDates.includes(daily.date)) {
-      daily.date = s.last_date || okDates[0] || "";
+      daily.date = (s.last_date && s.last_date >= VISIBLE_START) ? s.last_date : (okDates[0] || "");
     }
     $("#dailyDate").innerHTML = okDates.length
       ? okDates.map((d) => '<option value="' + d + '"' + (d === daily.date ? " selected" : "") + '>' +
           d + " · " + ((byDate.get(d) || {}).rows || 0) + " stocks</option>").join("")
       : '<option value="">No data</option>';
 
-    const months = (meta.dates && meta.dates.months) || [];
-    if (!weekly.month || !months.includes(weekly.month)) {
-      weekly.month = months[0] || (s.last_date || "").slice(0, 7) || "";
-      const last = s.last_date || "";
-      if (last.slice(0, 7) === weekly.month) {
-        weekly.week = Math.min(weekMax(weekly.month), Math.ceil(Number(last.slice(8, 10)) / 7)) || 1;
-      }
+    weekly.month = WEEKLY_MONTH;
+    const last = s.last_date || "";
+    if (last.slice(0, 7) === WEEKLY_MONTH) {
+      weekly.week = Math.min(weekMax(WEEKLY_MONTH), Math.ceil(Number(last.slice(8, 10)) / 7)) || 1;
     }
-    $("#weeklyMonth").innerHTML = months.length
-      ? months.map((m) => '<option value="' + m + '"' + (m === weekly.month ? " selected" : "") + '>' + m + '</option>').join("")
-      : '<option value="">No data</option>';
+    $("#weeklyMonth").innerHTML = '<option value="' + WEEKLY_MONTH + '" selected>' + WEEKLY_MONTH + '</option>';
     fillWeeks();
   }
 
@@ -1315,6 +1323,16 @@
   }
 
   function renderWeekly(){
+    renderWeeklyStatus();
+    if (!weekly.complete){
+      $("#weeklyContent").hidden = true;
+      $("#weeklyEmpty").hidden = false;
+      $("#weeklyEmpty").textContent = "Weekly data will appear after " + WEEKLY_MONTH + " W" + weekly.week +
+        " is complete" + (weekly.start ? " (" + weekly.start + " to " + weekly.end + ")" : "") + ".";
+      return;
+    }
+    $("#weeklyEmpty").hidden = true;
+    $("#weeklyContent").hidden = false;
     const sm = weekly.summary || summaryFallback(weekly.rows, "net_value");
     const topIn = sm.top_inflow || summaryFallback(weekly.rows, "net_value").top_inflow;
     const topOut = sm.top_outflow || summaryFallback(weekly.rows, "net_value").top_outflow;
@@ -1323,13 +1341,13 @@
       ["Foreign Net Shares", shares(sm.total_net), cls(sm.total_net), "buy - sell"],
       ["Foreign Buy", shares(sm.total_buy), "", "shares"],
       ["Foreign Sell", shares(sm.total_sell), "", "shares"],
-      ["Coverage", (weekly.days || 0) + " / " + (weekly.expected || 0) + " days", weekly.partial ? "neu" : "", weekly.partial ? "partial week" : "complete week"]
+      ["Coverage", (weekly.days || 0) + " / " + (weekly.expected || 0) + " days", "", "complete week"]
     ]);
     renderMini("#weeklyIn", topIn);
     renderMini("#weeklyOut", topOut);
     $("#weeklySub").textContent = weekly.rows.length + " stocks · " + weekly.month + " W" + weekly.week +
       " · " + (weekly.start || "—") + " to " + (weekly.end || "—") + " · " +
-      (weekly.days || 0) + "/" + (weekly.expected || 0) + " days" + (weekly.partial ? " · PARTIAL" : "");
+      (weekly.days || 0) + "/" + (weekly.expected || 0) + " days";
     renderTable("weekly");
   }
 
@@ -1368,14 +1386,16 @@
       weekly.summary = j.summary || null;
       weekly.days = j.days || 0;
       weekly.expected = j.expected_days || 0;
-      weekly.partial = !!j.partial;
+      weekly.complete = !!j.complete;
       weekly.start = j.week_start || "";
       weekly.end = j.week_end || "";
       weekly.page = 1;
       renderWeekly();
     } catch (e) {
       if (e.message !== "Unauthorized"){
-        $("#weeklySub").textContent = "Could not load " + month + " W" + week + ": " + e.message;
+        weekly.complete = false;
+        renderWeekly();
+        $("#weeklyEmpty").textContent = "Could not load " + month + " W" + week + ": " + e.message;
       }
     }
   }
@@ -1394,7 +1414,13 @@
       : next === "daily" ? "MEMBERS · DAILY FOREIGN FLOW" : "MEMBERS · WEEKLY AGGREGATE";
     $("#monthChips").hidden = next !== "monthly";
     $("#anomWrap").hidden = next !== "monthly";
-    $("#modeTag").textContent = next === "monthly" ? "KSEI · MONTHLY" : next === "daily" ? "KSEI · DAILY" : "KSEI · WEEKLY";
+    $("#brandSub").hidden = next !== "monthly";
+    $("#modeTag").textContent = next === "monthly" ? "IDX/BEI · MONTHLY" : next === "daily" ? "IDX/BEI · DAILY" : "IDX/BEI · WEEKLY";
+    document.title = next === "monthly" ? "IDX/BEI Monthly Foreign Flow · yufy.info"
+      : next === "daily" ? "IDX/BEI Daily Foreign Flow · yufy.info"
+      : "IDX/BEI Weekly Foreign Flow · yufy.info";
+    $("#footTag").textContent = "IDX/BEI Foreign Flow · yufy.info · public dashboard · updated " +
+      (next === "monthly" ? "monthly" : next === "daily" ? "daily" : "weekly");
     if (!privateView || !authed) return;
     try {
       await loadMeta();
@@ -1449,7 +1475,7 @@
     const blob = new Blob([[head.join(",")].concat(lines).join("\n")], { type: "text/csv" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = kind === "daily" ? "ksei_daily_" + daily.date + ".csv" : "ksei_weekly_" + weekly.month + "_w" + weekly.week + ".csv";
+    a.download = kind === "daily" ? "idx_bei_daily_" + daily.date + ".csv" : "idx_bei_weekly_" + weekly.month + "_w" + weekly.week + ".csv";
     a.click();
     URL.revokeObjectURL(a.href);
     void st;
