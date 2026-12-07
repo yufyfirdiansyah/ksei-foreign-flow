@@ -1965,8 +1965,8 @@
     $("#rangeChartNote").textContent = range.bucket === "day"
       ? (range.series.length ? "Daily points across the selected range." : "")
       : (range.series.some((s) => s.status === "in_progress")
-        ? "Hollow dot = week in progress (partial data, not counted as a complete week)."
-        : (range.series.length ? "All plotted points are complete weeks." : ""));
+        ? "Hollow dot = week in progress. Full weeks may include days outside the selected range."
+        : (range.series.length ? "All plotted weeks are complete. Full weeks may include days outside the selected range." : ""));
     if (!range.series.length){
       el.innerHTML = '<div class="empty">No complete weeks in this range.</div>';
       return;
