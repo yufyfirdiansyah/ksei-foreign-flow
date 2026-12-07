@@ -184,8 +184,54 @@
   .sigexp{border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-family:var(--mono);
     font-size:8.5px;color:var(--dim);line-height:1.65;margin-bottom:4px}
 
+  /* daily / weekly views */
+  [hidden]{display:none!important}
+  .viewnav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+  .viewnav button{background:transparent;border:1px solid var(--line);color:var(--dim);
+    border-radius:999px;padding:6px 14px;font:inherit;font-size:9px;font-family:var(--mono);
+    letter-spacing:.08em;cursor:pointer}
+  .viewnav button:hover{color:var(--bright);border-color:rgba(255,255,255,.22)}
+  .viewnav button.on{background:var(--gold);border-color:var(--gold);color:#09090b;font-weight:700}
+  .viewnav .vmeta{margin-left:auto;font-family:var(--mono);font-size:8.5px;color:var(--dim)}
+  .gatepanel{max-width:520px;margin:34px auto;border:1px solid var(--line);background:var(--panel);
+    border-radius:12px;padding:22px}
+  .gatepanel h2{margin:0 0 6px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--bright)}
+  .gatepanel p{margin:0 0 16px;color:var(--dim);font-family:var(--mono);font-size:9.5px;line-height:1.7}
+  .gatepanel input{width:100%;background:#0a0a0d;border:1px solid rgba(229,185,62,.3);color:var(--bright);
+    border-radius:8px;padding:10px 12px;font:inherit;font-size:12px;font-family:var(--mono);outline:none}
+  .gatepanel input:focus{border-color:var(--gold);box-shadow:0 0 0 2px rgba(229,185,62,.12)}
+  .gatepanel .gbtn{width:100%;margin-top:10px;background:var(--gold);border:1px solid var(--gold);
+    color:#09090b;border-radius:8px;padding:10px 12px;font:inherit;font-size:9px;font-family:var(--mono);
+    font-weight:700;letter-spacing:.1em;cursor:pointer}
+  .gatepanel .gbtn:disabled{opacity:.5;cursor:default}
+  .gatepanel .gmsg{min-height:16px;margin-top:9px;font-family:var(--mono);font-size:9px;color:var(--red)}
+  .statusbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid rgba(229,185,62,.28);
+    background:rgba(229,185,62,.05);border-radius:9px;padding:9px 12px;margin-bottom:10px;
+    font-family:var(--mono);font-size:9px;color:#e8cf83}
+  .statusbar.ok{border-color:rgba(34,197,94,.28);background:rgba(34,197,94,.04);color:#86efac}
+  .statusbar b{color:var(--bright);font-weight:700}
+  .dc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .dc label{font-family:var(--mono);font-size:8.5px;color:var(--dim);letter-spacing:.06em}
+  .dc select{background:#0a0a0d;border:1px solid var(--line);color:var(--txt);border-radius:7px;
+    padding:6px 9px;font:inherit;font-size:10px;font-family:var(--mono);outline:none}
+  .dc select:focus{border-color:rgba(229,185,62,.5)}
+  .dc .spacer{margin-left:auto}
+  .mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+  .mini-grid .panel{margin:0}
+  .mini-list{padding:4px 12px 10px;font-family:var(--mono);font-size:9.5px}
+  .mini-list .r{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;
+    border-bottom:1px solid rgba(255,255,255,.04)}
+  .mini-list .r:last-child{border-bottom:0}
+  .mini-list .tk{color:var(--bright);font-weight:700}
+  .mini-list .nm{color:var(--dim);font-size:8px;margin-left:5px}
+  .dtable{font-size:10px}
+  .dtable td,.dtable th{padding:6px 7px}
+  .partial{color:var(--gold);border:1px solid rgba(229,185,62,.4);border-radius:999px;
+    padding:2px 7px;font-family:var(--mono);font-size:7.5px;font-weight:700;letter-spacing:.04em}
+  .lockline{color:var(--dim);font-family:var(--mono);font-size:8.5px;margin-top:9px}
   @media (max-width:1000px){
     .plots{grid-template-columns:1fr}
+    .mini-grid{grid-template-columns:1fr}
     .searchbox input{width:220px}
   }
   @media (max-width:640px){
@@ -222,12 +268,21 @@
     </div>
     <div class="hd-right">
       <div class="chips" id="monthChips"></div>
-      <label class="toggle" title="Flagged rows (share-count change or >=10pp jump) are excluded from aggregates, charts and screener">
+      <label class="toggle" id="anomWrap" title="Flagged rows (share-count change or >=10pp jump) are excluded from aggregates, charts and screener">
         <input type="checkbox" id="anomToggle" /> <span>Include CA / reclass</span>
       </label>
       <span class="tag gold" id="modeTag">KSEI · MONTHLY</span>
     </div>
   </header>
+
+  <nav class="viewnav" id="viewNav">
+    <button type="button" data-view="monthly" class="on">MONTHLY</button>
+    <button type="button" data-view="daily">DAILY</button>
+    <button type="button" data-view="weekly">WEEKLY</button>
+    <span class="vmeta" id="viewMeta">PUBLIC · MONTHLY OWNERSHIP</span>
+  </nav>
+
+  <div id="view-monthly">
 
   <section class="kpis" id="kpis"></section>
 
@@ -284,6 +339,127 @@
       </table>
     </div>
     <div class="pager" id="pager"></div>
+  </section>
+
+  </div>
+
+  <section id="authGate" class="gatepanel" hidden>
+    <h2>Members only</h2>
+    <p>Daily and weekly foreign flow are gated. Enter the access password to unlock this browser tab.</p>
+    <input id="authPassword" type="password" placeholder="Access password" autocomplete="current-password" />
+    <button type="button" class="gbtn" id="authBtn">UNLOCK DASHBOARD</button>
+    <div class="gmsg" id="authMsg"></div>
+    <div class="lockline">Session lasts 12 hours in this tab. Monthly ownership stays public.</div>
+  </section>
+
+  <section id="view-daily" hidden>
+    <div class="statusbar" id="dailyStatus">Loading status...</div>
+    <div class="dc">
+      <label for="dailyDate">DATE</label>
+      <select id="dailyDate"></select>
+      <button type="button" class="btn" id="dailyRefresh">REFRESH</button>
+      <button type="button" class="btn" id="dailyCsv">EXPORT CSV</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="dailyLogout">LOCK</button>
+    </div>
+    <section class="kpis" id="dailyKpis"></section>
+    <div class="mini-grid">
+      <div class="panel">
+        <div class="ph"><div><div class="pt">Top Inflow</div><div class="ps">By net value · selected date</div></div></div>
+        <div class="mini-list" id="dailyIn"></div>
+      </div>
+      <div class="panel">
+        <div class="ph"><div><div class="pt">Top Outflow</div><div class="ps">By net value · selected date</div></div></div>
+        <div class="mini-list" id="dailyOut"></div>
+      </div>
+    </div>
+    <section class="panel tablepanel">
+      <div class="ph">
+        <div><div class="pt">Daily Foreign Flow</div><div class="ps" id="dailySub">—</div></div>
+        <div class="tools">
+          <div class="searchbox">
+            <svg class="sicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="dailySearch" placeholder="Search symbol..." aria-label="Search daily stock symbol" autocomplete="off" spellcheck="false" />
+          </div>
+        </div>
+      </div>
+      <div class="tblwrap">
+        <table class="dtable">
+          <thead>
+            <tr>
+              <th class="l" data-dsort="code">Ticker</th>
+              <th class="l" data-dsort="name">Name</th>
+              <th data-dsort="close">Close</th>
+              <th data-dsort="foreign_buy">Foreign Buy</th>
+              <th data-dsort="foreign_sell">Foreign Sell</th>
+              <th data-dsort="foreign_net">Foreign Net</th>
+              <th data-dsort="net_value">Net Value</th>
+              <th data-dsort="value">Trading Value</th>
+              <th data-dsort="frequency">Freq</th>
+            </tr>
+          </thead>
+          <tbody id="dailyTbody"></tbody>
+        </table>
+      </div>
+      <div class="pager" id="dailyPager"></div>
+    </section>
+  </section>
+
+  <section id="view-weekly" hidden>
+    <div class="statusbar" id="weeklyStatus">Loading status...</div>
+    <div class="dc">
+      <label for="weeklyMonth">MONTH</label>
+      <select id="weeklyMonth"></select>
+      <label for="weeklyWeek">WEEK</label>
+      <select id="weeklyWeek"></select>
+      <button type="button" class="btn" id="weeklyRefresh">REFRESH</button>
+      <button type="button" class="btn" id="weeklyCsv">EXPORT CSV</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="weeklyLogout">LOCK</button>
+    </div>
+    <section class="kpis" id="weeklyKpis"></section>
+    <div class="mini-grid">
+      <div class="panel">
+        <div class="ph"><div><div class="pt">Top Inflow</div><div class="ps">By net value · selected week</div></div></div>
+        <div class="mini-list" id="weeklyIn"></div>
+      </div>
+      <div class="panel">
+        <div class="ph"><div><div class="pt">Top Outflow</div><div class="ps">By net value · selected week</div></div></div>
+        <div class="mini-list" id="weeklyOut"></div>
+      </div>
+    </div>
+    <section class="panel tablepanel">
+      <div class="ph">
+        <div><div class="pt">Weekly Foreign Flow</div><div class="ps" id="weeklySub">—</div></div>
+        <div class="tools">
+          <div class="searchbox">
+            <svg class="sicon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="weeklySearch" placeholder="Search symbol..." aria-label="Search weekly stock symbol" autocomplete="off" spellcheck="false" />
+          </div>
+        </div>
+      </div>
+      <div class="tblwrap">
+        <table class="dtable">
+          <thead>
+            <tr>
+              <th class="l" data-wsort="code">Ticker</th>
+              <th class="l" data-wsort="name">Name</th>
+              <th data-wsort="buy">Foreign Buy</th>
+              <th data-wsort="sell">Foreign Sell</th>
+              <th data-wsort="net">Foreign Net</th>
+              <th data-wsort="net_value">Net Value</th>
+              <th data-wsort="days">Days</th>
+            </tr>
+          </thead>
+          <tbody id="weeklyTbody"></tbody>
+        </table>
+      </div>
+      <div class="pager" id="weeklyPager"></div>
+    </section>
   </section>
 
   <footer>
@@ -718,6 +894,7 @@
     });
     document.querySelectorAll("thead th").forEach((th) => {
       const key = th.dataset.key;
+      if (!key) return;
       const ar = th.querySelector(".ar");
       if (ar) ar.remove();
       th.innerHTML = th.innerHTML.replace(/<span class="ar">.*?<\/span>/, "");
@@ -844,6 +1021,7 @@
   document.querySelectorAll("thead th").forEach((th) => {
     th.onclick = () => {
       const key = th.dataset.key;
+      if (!key) return;
       if (sortKey === key) sortDir = -sortDir;
       else { sortKey = key; sortDir = key === "code" ? 1 : -1; }
       page = 1;
@@ -884,6 +1062,433 @@
     code = decodeURIComponent(code).toUpperCase().trim();
     if (code && D.tickers.some((a) => a[0] === code)) openDrawer(code);
   })();
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+  const API = window.KSEI_API_BASE || "https://ksei-daily-api.vercel.app";
+  const TOKEN_KEY = "ksei_dash_token";
+  const ROLE_KEY = "ksei_dash_role";
+  const PAGE = 50;
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+  let currentView = "monthly";
+  let meta = null;
+  const daily = { date: "", rows: [], summary: null, q: "", sortKey: "net_value", sortDir: -1, page: 1 };
+  const weekly = { month: "", week: 1, rows: [], summary: null, q: "", sortKey: "net_value", sortDir: -1, page: 1 };
+
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+  const norm = (v) => String(v || "").toUpperCase().replace(/\.JK\b/g, "").replace(/[^A-Z0-9]/g, "");
+  const cls = (v) => v > 0 ? "pos" : v < 0 ? "neg" : "muted";
+
+  function fmtNum(v){
+    if (v == null || isNaN(v)) return "—";
+    const a = Math.abs(Number(v));
+    if (a >= 1e12) return (a / 1e12).toFixed(2) + "T";
+    if (a >= 1e9) return (a / 1e9).toFixed(1) + "B";
+    if (a >= 1e6) return (a / 1e6).toFixed(1) + "M";
+    if (a >= 1e3) return (a / 1e3).toFixed(1) + "K";
+    return a.toFixed(0);
+  }
+  function money(v, signed){
+    if (v == null || isNaN(v)) return "—";
+    const a = Math.abs(Number(v));
+    return (v < 0 ? "-" : (signed && v > 0 ? "+" : "")) + "Rp " + fmtNum(a);
+  }
+  function shares(v){ return v == null || isNaN(v) ? "—" : fmtNum(Number(v)); }
+
+  function getToken(){ return sessionStorage.getItem(TOKEN_KEY) || ""; }
+  function clearAuth(){ sessionStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(ROLE_KEY); }
+
+  async function api(path, options){
+    const headers = Object.assign({}, (options && options.headers) || {});
+    const token = getToken();
+    if (token) headers.Authorization = "Bearer " + token;
+    const res = await fetch(API + path, Object.assign({}, options || {}, { headers }));
+    let body = null;
+    try { body = await res.json(); } catch (e) {}
+    if (res.status === 401){
+      clearAuth();
+      showGate("Session expired. Enter the password again.");
+      throw new Error("Unauthorized");
+    }
+    if (!res.ok) throw new Error((body && body.error) || ("HTTP " + res.status));
+    return body;
+  }
+
+  function showGate(message){
+    $("#authGate").hidden = false;
+    $("#view-daily").hidden = true;
+    $("#view-weekly").hidden = true;
+    if (message) $("#authMsg").textContent = message;
+    setTimeout(() => { try { $("#authPassword").focus(); } catch (e) {} }, 30);
+  }
+
+  function sourceLabel(source){
+    if (source === "local") return "Local fallback";
+    if (source === "github") return "GitHub Actions";
+    return "—";
+  }
+
+  function statusLine(s, weeklyMode){
+    if (!s) return "Status unavailable.";
+    const prefix = weeklyMode ? "Weekly built from daily data · " : "";
+    return prefix + "<b>" + (s.stale ? "DATA GAPS" : "CURRENT") + "</b> · last <b>" +
+      esc(s.last_date || "—") + "</b> · expected " + esc(s.expected_last_date || "—") +
+      " · " + (s.days_behind || 0) + " behind · " + (s.missing_count || 0) +
+      " missing · <b>" + sourceLabel(s.last_source) + "</b>";
+  }
+
+  function renderStatus(){
+    const s = meta && meta.status;
+    for (const id of ["#dailyStatus", "#weeklyStatus"]){
+      const el = $(id);
+      el.innerHTML = statusLine(s, id === "#weeklyStatus");
+      el.classList.toggle("ok", !!(s && !s.stale));
+    }
+  }
+
+  function weekMax(month){
+    if (!/^\d{4}-\d{2}$/.test(month)) return 5;
+    const y = Number(month.slice(0, 4)), m = Number(month.slice(5, 7));
+    return Math.ceil(new Date(y, m, 0).getDate() / 7);
+  }
+
+  function fillWeeks(){
+    const max = weekMax(weekly.month);
+    if (!weekly.week || weekly.week > max) weekly.week = 1;
+    $("#weeklyWeek").innerHTML = Array.from({ length: max }, (_, i) =>
+      '<option value="' + (i + 1) + '"' + (weekly.week === i + 1 ? " selected" : "") + '>W' + (i + 1) + '</option>'
+    ).join("");
+  }
+
+  function fillSelectors(){
+    const s = meta.status || {};
+    const dates = ((meta.dates && meta.dates.dates) || []).filter((r) => r.status === "ok");
+    const okDates = dates.map((r) => r.date);
+    const byDate = new Map(dates.map((r) => [r.date, r]));
+    if (!daily.date || !okDates.includes(daily.date)) {
+      daily.date = s.last_date || okDates[0] || "";
+    }
+    $("#dailyDate").innerHTML = okDates.length
+      ? okDates.map((d) => '<option value="' + d + '"' + (d === daily.date ? " selected" : "") + '>' +
+          d + " · " + ((byDate.get(d) || {}).rows || 0) + " stocks</option>").join("")
+      : '<option value="">No data</option>';
+
+    const months = (meta.dates && meta.dates.months) || [];
+    if (!weekly.month || !months.includes(weekly.month)) {
+      weekly.month = months[0] || (s.last_date || "").slice(0, 7) || "";
+      const last = s.last_date || "";
+      if (last.slice(0, 7) === weekly.month) {
+        weekly.week = Math.min(weekMax(weekly.month), Math.ceil(Number(last.slice(8, 10)) / 7)) || 1;
+      }
+    }
+    $("#weeklyMonth").innerHTML = months.length
+      ? months.map((m) => '<option value="' + m + '"' + (m === weekly.month ? " selected" : "") + '>' + m + '</option>').join("")
+      : '<option value="">No data</option>';
+    fillWeeks();
+  }
+
+  async function loadMeta(force){
+    if (meta && !force) return meta;
+    const [status, dates] = await Promise.all([api("/api/status"), api("/api/dates")]);
+    meta = { status, dates };
+    fillSelectors();
+    renderStatus();
+    return meta;
+  }
+
+  function summaryFallback(rows, netField){
+    const totalBuy = rows.reduce((s, r) => s + (r.foreign_buy || r.buy || 0), 0);
+    const totalSell = rows.reduce((s, r) => s + (r.foreign_sell || r.sell || 0), 0);
+    const totalNet = rows.reduce((s, r) => s + (r.foreign_net || r.net || 0), 0);
+    const totalNetValue = rows.reduce((s, r) => s + (r.net_value || 0), 0);
+    return {
+      stocks: rows.length, total_buy: totalBuy, total_sell: totalSell,
+      total_net: totalNet, total_net_value: totalNetValue,
+      top_inflow: rows.slice().sort((a, b) => (b[netField] || 0) - (a[netField] || 0)).slice(0, 5),
+      top_outflow: rows.slice().sort((a, b) => (a[netField] || 0) - (b[netField] || 0)).slice(0, 5)
+    };
+  }
+
+  function renderCards(el, cards){
+    $(el).innerHTML = cards.map((c) =>
+      '<div class="kpi"><div class="k">' + c[0] + '</div><div class="v ' + (c[2] || "") + '">' +
+      c[1] + '</div><div class="m">' + (c[3] || "") + '</div></div>'
+    ).join("");
+  }
+
+  function renderMini(el, list){
+    $(el).innerHTML = (list && list.length)
+      ? list.map((r) =>
+          '<div class="r"><span><span class="tk">' + esc(r.code) + '</span><span class="nm">' +
+          esc(r.name || "") + '</span></span><span class="' + cls(r.net_value) + '">' +
+          money(r.net_value, true) + '</span></div>'
+        ).join("")
+      : '<div class="r"><span class="muted">No rows</span></div>';
+  }
+
+  function sortRows(rows, key, dir){
+    return rows.slice().sort((a, b) => {
+      let av = a[key], bv = b[key];
+      if (key === "code" || key === "name"){
+        return String(av || "").localeCompare(String(bv || "")) * dir;
+      }
+      av = Number(av); bv = Number(bv);
+      if (!isFinite(av)) av = -Infinity;
+      if (!isFinite(bv)) bv = -Infinity;
+      return (av - bv) * dir;
+    });
+  }
+
+  function tableRows(kind){
+    const st = kind === "daily" ? daily : weekly;
+    let rows = st.rows.slice();
+    if (st.q) rows = rows.filter((r) => norm(r.code).indexOf(st.q) >= 0 || norm(r.name).indexOf(st.q) >= 0);
+    return sortRows(rows, st.sortKey, st.sortDir);
+  }
+
+  function renderTable(kind){
+    const st = kind === "daily" ? daily : weekly;
+    const rows = tableRows(kind);
+    const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+    if (st.page > pages) st.page = pages;
+    if (st.page < 1) st.page = 1;
+    const slice = rows.slice((st.page - 1) * PAGE, st.page * PAGE);
+    const tbody = kind === "daily" ? $("#dailyTbody") : $("#weeklyTbody");
+    const pager = kind === "daily" ? $("#dailyPager") : $("#weeklyPager");
+
+    if (!slice.length){
+      tbody.innerHTML = '<tr><td colspan="' + (kind === "daily" ? 9 : 7) + '" class="empty">No rows available.</td></tr>';
+    } else if (kind === "daily"){
+      tbody.innerHTML = slice.map((r) =>
+        '<tr><td class="l tick">' + esc(r.code) + '</td>' +
+        '<td class="l">' + esc(r.name || "") + '</td>' +
+        '<td class="num">Rp ' + Math.round(Number(r.close) || 0).toLocaleString("en-US") + '</td>' +
+        '<td class="num">' + shares(r.foreign_buy) + '</td>' +
+        '<td class="num">' + shares(r.foreign_sell) + '</td>' +
+        '<td class="num ' + cls(r.foreign_net) + '">' + shares(r.foreign_net) + '</td>' +
+        '<td class="num ' + cls(r.net_value) + '">' + money(r.net_value, true) + '</td>' +
+        '<td class="num">' + money(r.value) + '</td>' +
+        '<td class="num">' + Number(r.frequency || 0).toLocaleString("en-US") + '</td></tr>'
+      ).join("");
+    } else {
+      tbody.innerHTML = slice.map((r) =>
+        '<tr><td class="l tick">' + esc(r.code) + '</td>' +
+        '<td class="l">' + esc(r.name || "") + '</td>' +
+        '<td class="num">' + shares(r.buy) + '</td>' +
+        '<td class="num">' + shares(r.sell) + '</td>' +
+        '<td class="num ' + cls(r.net) + '">' + shares(r.net) + '</td>' +
+        '<td class="num ' + cls(r.net_value) + '">' + money(r.net_value, true) + '</td>' +
+        '<td class="num">' + Number(r.days || 0) + '</td></tr>'
+      ).join("");
+    }
+
+    pager.innerHTML =
+      '<span>' + (rows.length ? ((st.page - 1) * PAGE + 1) + "–" + Math.min(st.page * PAGE, rows.length) : 0) +
+      ' of ' + rows.length + '</span><span style="display:flex;gap:6px;align-items:center">' +
+      '<button type="button" class="pbtn" data-pg="prev" ' + (st.page <= 1 ? "disabled" : "") + '>PREV</button>' +
+      '<span>PAGE ' + st.page + ' / ' + pages + '</span>' +
+      '<button type="button" class="pbtn" data-pg="next" ' + (st.page >= pages ? "disabled" : "") + '>NEXT</button></span>';
+    pager.querySelector('[data-pg="prev"]').onclick = () => { st.page--; renderTable(kind); };
+    pager.querySelector('[data-pg="next"]').onclick = () => { st.page++; renderTable(kind); };
+  }
+
+  function renderDaily(){
+    const sm = daily.summary || summaryFallback(daily.rows, "net_value");
+    const topIn = sm.top_inflow || summaryFallback(daily.rows, "net_value").top_inflow;
+    const topOut = sm.top_outflow || summaryFallback(daily.rows, "net_value").top_outflow;
+    renderCards("#dailyKpis", [
+      ["Net Foreign Value", money(sm.total_net_value, true), cls(sm.total_net_value), "estimated from net shares x close"],
+      ["Foreign Net Shares", shares(sm.total_net), cls(sm.total_net), "buy - sell"],
+      ["Foreign Buy", shares(sm.total_buy), "", "shares"],
+      ["Foreign Sell", shares(sm.total_sell), "", "shares"],
+      ["Stocks", Number(sm.stocks || daily.rows.length).toLocaleString("en-US"), "", daily.date]
+    ]);
+    renderMini("#dailyIn", topIn);
+    renderMini("#dailyOut", topOut);
+    $("#dailySub").textContent = daily.rows.length + " stocks · " + daily.date + " · estimated net " +
+      money(sm.total_net_value, true) + " · " + shares(sm.total_net) + " shares";
+    renderTable("daily");
+  }
+
+  function renderWeekly(){
+    const sm = weekly.summary || summaryFallback(weekly.rows, "net_value");
+    const topIn = sm.top_inflow || summaryFallback(weekly.rows, "net_value").top_inflow;
+    const topOut = sm.top_outflow || summaryFallback(weekly.rows, "net_value").top_outflow;
+    renderCards("#weeklyKpis", [
+      ["Net Foreign Value", money(sm.total_net_value, true), cls(sm.total_net_value), "estimated from net shares x close"],
+      ["Foreign Net Shares", shares(sm.total_net), cls(sm.total_net), "buy - sell"],
+      ["Foreign Buy", shares(sm.total_buy), "", "shares"],
+      ["Foreign Sell", shares(sm.total_sell), "", "shares"],
+      ["Coverage", (weekly.days || 0) + " / " + (weekly.expected || 0) + " days", weekly.partial ? "neu" : "", weekly.partial ? "partial week" : "complete week"]
+    ]);
+    renderMini("#weeklyIn", topIn);
+    renderMini("#weeklyOut", topOut);
+    $("#weeklySub").textContent = weekly.rows.length + " stocks · " + weekly.month + " W" + weekly.week +
+      " · " + (weekly.start || "—") + " to " + (weekly.end || "—") + " · " +
+      (weekly.days || 0) + "/" + (weekly.expected || 0) + " days" + (weekly.partial ? " · PARTIAL" : "");
+    renderTable("weekly");
+  }
+
+  async function loadDaily(){
+    const date = $("#dailyDate").value || daily.date;
+    if (!date){
+      daily.rows = []; daily.summary = null; renderDaily();
+      return;
+    }
+    try {
+      const j = await api("/api/daily?date=" + encodeURIComponent(date));
+      daily.date = j.date || date;
+      daily.rows = j.rows || [];
+      daily.summary = j.summary || null;
+      daily.page = 1;
+      renderDaily();
+    } catch (e) {
+      if (e.message !== "Unauthorized"){
+        $("#dailySub").textContent = "Could not load " + date + ": " + e.message;
+      }
+    }
+  }
+
+  async function loadWeekly(){
+    const month = $("#weeklyMonth").value || weekly.month;
+    const week = Number($("#weeklyWeek").value || weekly.week || 1);
+    if (!month){
+      weekly.rows = []; weekly.summary = null; renderWeekly();
+      return;
+    }
+    try {
+      const j = await api("/api/weekly?month=" + encodeURIComponent(month) + "&week=" + week);
+      weekly.month = j.month || month;
+      weekly.week = j.week || week;
+      weekly.rows = j.rows || [];
+      weekly.summary = j.summary || null;
+      weekly.days = j.days || 0;
+      weekly.expected = j.expected_days || 0;
+      weekly.partial = !!j.partial;
+      weekly.start = j.week_start || "";
+      weekly.end = j.week_end || "";
+      weekly.page = 1;
+      renderWeekly();
+    } catch (e) {
+      if (e.message !== "Unauthorized"){
+        $("#weeklySub").textContent = "Could not load " + month + " W" + week + ": " + e.message;
+      }
+    }
+  }
+
+  async function setView(next){
+    currentView = next;
+    $$("#viewNav button").forEach((b) => b.classList.toggle("on", b.dataset.view === next));
+    $("#view-monthly").hidden = next !== "monthly";
+    const authed = !!getToken();
+    const privateView = next === "daily" || next === "weekly";
+    $("#authGate").hidden = !(privateView && !authed);
+    $("#view-daily").hidden = !(next === "daily" && authed);
+    $("#view-weekly").hidden = !(next === "weekly" && authed);
+    $("#viewMeta").textContent = next === "monthly"
+      ? "PUBLIC · MONTHLY OWNERSHIP"
+      : next === "daily" ? "MEMBERS · DAILY FOREIGN FLOW" : "MEMBERS · WEEKLY AGGREGATE";
+    $("#monthChips").hidden = next !== "monthly";
+    $("#anomWrap").hidden = next !== "monthly";
+    $("#modeTag").textContent = next === "monthly" ? "KSEI · MONTHLY" : next === "daily" ? "KSEI · DAILY" : "KSEI · WEEKLY";
+    if (!privateView || !authed) return;
+    try {
+      await loadMeta();
+      if (next === "daily") await loadDaily();
+      else await loadWeekly();
+    } catch (e) {
+      if (e.message === "Unauthorized") return;
+      $("#viewMeta").textContent = "DATA ERROR · " + e.message;
+    }
+  }
+
+  async function doLogin(){
+    const input = $("#authPassword");
+    const password = input.value;
+    if (!password) { $("#authMsg").textContent = "Password required."; return; }
+    const btn = $("#authBtn");
+    btn.disabled = true;
+    $("#authMsg").textContent = "";
+    try {
+      const res = await fetch(API + "/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password })
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || ("HTTP " + res.status));
+      sessionStorage.setItem(TOKEN_KEY, body.token);
+      sessionStorage.setItem(ROLE_KEY, body.role || "");
+      input.value = "";
+      $("#authMsg").textContent = "";
+      await setView(currentView);
+    } catch (e) {
+      $("#authMsg").textContent = e.message || "Unable to unlock.";
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function csv(kind){
+    const rows = tableRows(kind);
+    const st = kind === "daily" ? daily : weekly;
+    let head, lines;
+    if (kind === "daily"){
+      head = ["date","ticker","name","close","foreign_buy","foreign_sell","foreign_net","net_value","value","frequency"];
+      lines = rows.map((r) => [r.date || daily.date, r.code, '"' + String(r.name || "").replace(/"/g, '""') + '"',
+        r.close, r.foreign_buy, r.foreign_sell, r.foreign_net, r.net_value, r.value, r.frequency].join(","));
+    } else {
+      head = ["month","week","week_start","week_end","ticker","name","buy","sell","net","net_value","days"];
+      lines = rows.map((r) => [weekly.month, weekly.week, weekly.start, weekly.end, r.code,
+        '"' + String(r.name || "").replace(/"/g, '""') + '"', r.buy, r.sell, r.net, r.net_value, r.days].join(","));
+    }
+    const blob = new Blob([[head.join(",")].concat(lines).join("\n")], { type: "text/csv" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = kind === "daily" ? "ksei_daily_" + daily.date + ".csv" : "ksei_weekly_" + weekly.month + "_w" + weekly.week + ".csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    void st;
+  }
+
+  $$("#viewNav button").forEach((b) => { b.onclick = () => setView(b.dataset.view); });
+  $("#authBtn").onclick = doLogin;
+  $("#authPassword").addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
+  $("#dailyRefresh").onclick = () => loadMeta(true).then(loadDaily).catch(() => {});
+  $("#weeklyRefresh").onclick = () => loadMeta(true).then(loadWeekly).catch(() => {});
+  $("#dailyLogout").onclick = () => { clearAuth(); setView("monthly"); };
+  $("#weeklyLogout").onclick = () => { clearAuth(); setView("monthly"); };
+  $("#dailyDate").onchange = () => { daily.date = $("#dailyDate").value; loadDaily(); };
+  $("#weeklyMonth").onchange = () => { weekly.month = $("#weeklyMonth").value; weekly.week = 1; fillWeeks(); loadWeekly(); };
+  $("#weeklyWeek").onchange = () => { weekly.week = Number($("#weeklyWeek").value); loadWeekly(); };
+  $("#dailySearch").oninput = (e) => { daily.q = norm(e.target.value); daily.page = 1; renderTable("daily"); };
+  $("#weeklySearch").oninput = (e) => { weekly.q = norm(e.target.value); weekly.page = 1; renderTable("weekly"); };
+  $("#dailyCsv").onclick = () => csv("daily");
+  $("#weeklyCsv").onclick = () => csv("weekly");
+  $$("#view-daily th[data-dsort]").forEach((th) => {
+    th.onclick = () => {
+      const key = th.dataset.dsort;
+      if (daily.sortKey === key) daily.sortDir = -daily.sortDir;
+      else { daily.sortKey = key; daily.sortDir = key === "code" || key === "name" ? 1 : -1; }
+      daily.page = 1;
+      renderTable("daily");
+    };
+  });
+  $$("#view-weekly th[data-wsort]").forEach((th) => {
+    th.onclick = () => {
+      const key = th.dataset.wsort;
+      if (weekly.sortKey === key) weekly.sortDir = -weekly.sortDir;
+      else { weekly.sortKey = key; weekly.sortDir = key === "code" || key === "name" ? 1 : -1; }
+      weekly.page = 1;
+      renderTable("weekly");
+    };
+  });
+
+  setView("monthly");
 })();
 </script>
 </body>
