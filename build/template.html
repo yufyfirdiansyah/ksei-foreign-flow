@@ -1419,7 +1419,8 @@
     document.title = next === "monthly" ? "IDX/BEI Monthly Foreign Flow · yufy.info"
       : next === "daily" ? "IDX/BEI Daily Foreign Flow · yufy.info"
       : "IDX/BEI Weekly Foreign Flow · yufy.info";
-    $("#footTag").textContent = "IDX/BEI Foreign Flow · yufy.info · public dashboard · updated " +
+    $("#footTag").textContent = "IDX/BEI Foreign Flow · yufy.info · " +
+      (next === "monthly" ? "public dashboard" : "members dashboard") + " · updated " +
       (next === "monthly" ? "monthly" : next === "daily" ? "daily" : "weekly");
     if (!privateView || !authed) return;
     try {
