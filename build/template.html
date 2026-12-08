@@ -267,6 +267,14 @@
     font-family:var(--mono);font-size:9px;color:var(--bright);background:rgba(255,255,255,.025)}
   .chartdata tfoot tr.sub td{color:var(--dim);background:transparent}
   .chartdata tfoot tr.grand td{color:var(--gold);font-weight:700}
+  .table-full-btn{display:inline-flex;align-items:center;justify-content:center;width:31px;height:31px;padding:0}
+  .table-full-btn svg{width:12px;height:12px}
+  body.table-fullscreen-active{overflow:hidden}
+  .tablepanel.is-fullscreen{position:fixed;inset:0;z-index:75;margin:0!important;border:0;border-radius:0;
+    background:var(--bg);display:flex;flex-direction:column;height:100dvh}
+  .tablepanel.is-fullscreen .ph{flex:none}
+  .tablepanel.is-fullscreen .tblwrap{flex:1;max-height:none;overflow:auto}
+  .tablepanel.is-fullscreen .pager{flex:none}
   .range-fields{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 14px 4px}
   .range-group{display:flex;align-items:center;gap:5px}
   .range-group .rg-label{font-family:var(--mono);font-size:8.5px;color:var(--dim);letter-spacing:.08em;margin-right:2px}
@@ -628,13 +636,16 @@
         <div class="range-note" id="rangeChartNote"></div>
       </section>
 
-      <section class="panel tablepanel" style="margin-top:10px">
+      <section class="panel tablepanel" id="rangeChartTablePanel" style="margin-top:10px">
         <div class="ph">
           <div><div class="pt">Range Chart Data &mdash; Aggregate</div><div class="ps" id="rangeChartTableSub">&mdash;</div></div>
           <div class="tools">
             <button type="button" class="btn" id="rangeChartPrev" aria-label="Previous table page">&lsaquo;</button>
             <span class="range-page-label" id="rangeChartPage">&mdash;</span>
             <button type="button" class="btn" id="rangeChartNext" aria-label="Next table page">&rsaquo;</button>
+            <button type="button" class="btn table-full-btn" id="rangeChartFull" aria-label="Maximize table" title="Maximize table">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+            </button>
           </div>
         </div>
         <div class="tblwrap">
@@ -658,7 +669,7 @@
         </div>
       </section>
 
-      <section class="panel tablepanel">
+      <section class="panel tablepanel" id="rangeStockTablePanel">
         <div class="ph">
           <div><div class="pt">Range Aggregation</div><div class="ps" id="rangeSub">—</div></div>
           <div class="tools">
@@ -669,6 +680,9 @@
               <input type="text" id="rangeSearch" placeholder="Search ticker or name..." aria-label="Search range ticker" autocomplete="off" spellcheck="false" />
             </div>
             <button type="button" class="btn" id="rangeCsv">EXPORT CSV</button>
+            <button type="button" class="btn table-full-btn" id="rangeStockFull" aria-label="Maximize table" title="Maximize table">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+            </button>
           </div>
         </div>
         <div class="tblwrap">
@@ -2183,6 +2197,33 @@
     foot.innerHTML = footHtml;
   }
 
+
+  function setTableFullscreen(panel, on){
+    if (!panel) return;
+    document.querySelectorAll(".tablepanel.is-fullscreen").forEach((other) => {
+      if (other !== panel) other.classList.remove("is-fullscreen");
+    });
+    panel.classList.toggle("is-fullscreen", !!on);
+    const btn = panel.querySelector(".table-full-btn");
+    if (btn){
+      btn.setAttribute("aria-label", on ? "Restore table" : "Maximize table");
+      btn.title = on ? "Restore table" : "Maximize table";
+    }
+    document.body.classList.toggle("table-fullscreen-active", !!document.querySelector(".tablepanel.is-fullscreen"));
+  }
+
+  function closeTableFullscreen(){
+    document.querySelectorAll(".tablepanel.is-fullscreen").forEach((panel) => {
+      panel.classList.remove("is-fullscreen");
+      const btn = panel.querySelector(".table-full-btn");
+      if (btn){
+        btn.setAttribute("aria-label", "Maximize table");
+        btn.title = "Maximize table";
+      }
+    });
+    document.body.classList.remove("table-fullscreen-active");
+  }
+
   function rangeRows(){
     let rows = range.rows.slice();
     if (range.q) rows = rows.filter((r) => norm(r.code).indexOf(range.q) >= 0 || norm(r.name).indexOf(range.q) >= 0);
@@ -2545,6 +2586,7 @@
   }
 
   async function setView(next){
+    closeTableFullscreen();
     currentView = next;
     $$("#viewNav button").forEach((b) => b.classList.toggle("on", b.dataset.view === next));
     $("#view-monthly").hidden = next !== "monthly";
@@ -2726,6 +2768,14 @@
   $("#rangeCsv").onclick = rangeCsv;
   $("#rangeChartPrev").onclick = () => { if (range.chartPage > 0){ range.chartPage--; renderRangeChartTable(); } };
   $("#rangeChartNext").onclick = () => { range.chartPage++; renderRangeChartTable(); };
+  $("#rangeChartFull").onclick = () => {
+    const panel = $("#rangeChartTablePanel");
+    setTableFullscreen(panel, !panel.classList.contains("is-fullscreen"));
+  };
+  $("#rangeStockFull").onclick = () => {
+    const panel = $("#rangeStockTablePanel");
+    setTableFullscreen(panel, !panel.classList.contains("is-fullscreen"));
+  };
   $$("#view-range th[data-rsort]").forEach((th) => {
     th.onclick = () => {
       const key = th.dataset.rsort;
@@ -2752,7 +2802,11 @@
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     const modal = document.querySelector(".symbol-modal");
-    if (!modal || $("#symbolModal").hidden) return;
+    if (!modal || $("#symbolModal").hidden) {
+      const panel = document.querySelector(".tablepanel.is-fullscreen");
+      if (panel) closeTableFullscreen();
+      return;
+    }
     if (modal.classList.contains("fullscreen")) setSymbolFullscreen(false);
     else closeSymbol();
   });
