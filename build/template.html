@@ -262,6 +262,11 @@
   .range-actions .btn.on{background:var(--gold);border-color:var(--gold);color:#09090b;font-weight:700}
   .range-actions .btn:disabled{opacity:.35;cursor:not-allowed}
   .range-cap{font-family:var(--mono);font-size:8px;color:var(--gold);letter-spacing:.02em}
+  .range-page-label{font-family:var(--mono);font-size:9px;color:var(--dim);min-width:82px;text-align:center}
+  .chartdata tfoot td{border-top:1px solid var(--line);border-bottom:0;padding:7px 7px;
+    font-family:var(--mono);font-size:9px;color:var(--bright);background:rgba(255,255,255,.025)}
+  .chartdata tfoot tr.sub td{color:var(--dim);background:transparent}
+  .chartdata tfoot tr.grand td{color:var(--gold);font-weight:700}
   .range-fields{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 14px 4px}
   .range-group{display:flex;align-items:center;gap:5px}
   .range-group .rg-label{font-family:var(--mono);font-size:8.5px;color:var(--dim);letter-spacing:.08em;margin-right:2px}
@@ -621,6 +626,36 @@
         </div>
         <div class="chartbox" id="rangeChart"></div>
         <div class="range-note" id="rangeChartNote"></div>
+      </section>
+
+      <section class="panel tablepanel" style="margin-top:10px">
+        <div class="ph">
+          <div><div class="pt">Range Chart Data &mdash; Aggregate</div><div class="ps" id="rangeChartTableSub">&mdash;</div></div>
+          <div class="tools">
+            <button type="button" class="btn" id="rangeChartPrev" aria-label="Previous table page">&lsaquo;</button>
+            <span class="range-page-label" id="rangeChartPage">&mdash;</span>
+            <button type="button" class="btn" id="rangeChartNext" aria-label="Next table page">&rsaquo;</button>
+          </div>
+        </div>
+        <div class="tblwrap">
+          <table class="dtable chartdata">
+            <thead>
+              <tr>
+                <th class="l">Period</th>
+                <th>Buy (IDR)</th>
+                <th>Sell (IDR)</th>
+                <th>Net (IDR)</th>
+                <th>Buy Shares</th>
+                <th>Sell Shares</th>
+                <th>Net Shares</th>
+                <th>Status</th>
+                <th>Days</th>
+              </tr>
+            </thead>
+            <tbody id="rangeChartTbody"></tbody>
+            <tfoot id="rangeChartFoot"></tfoot>
+          </table>
+        </div>
       </section>
 
       <section class="panel tablepanel">
@@ -1315,7 +1350,7 @@
     popKind: null, popMonth: "",
     bucket: "day", buy: true, sell: true, net: true, unit: "idr",
     series: [], rows: [], summary: null, coverage: null, q: "",
-    sortKey: "net_value", sortDir: -1, page: 1, loaded: false
+    sortKey: "net_value", sortDir: -1, page: 1, chartPage: 0, loaded: false
   };
   const sym = {
     code: "", name: "", kind: "", start: "", end: "", bucket: "day",
@@ -2042,6 +2077,112 @@
     el.innerHTML = svg;
   }
 
+
+  function rangeSum(rows){
+    const out = { buy_value: 0, sell_value: 0, net_value: 0,
+      buy_shares: 0, sell_shares: 0, net_shares: 0, days: 0 };
+    rows.forEach((r) => {
+      out.buy_value += Number(r.buy_value || 0);
+      out.sell_value += Number(r.sell_value || 0);
+      out.net_value += Number(r.net_value || 0);
+      out.buy_shares += Number(r.buy_shares || 0);
+      out.sell_shares += Number(r.sell_shares || 0);
+      out.net_shares += Number(r.net_shares || 0);
+      out.days += Number(r.days || 1);
+    });
+    return out;
+  }
+
+  function chartFootRow(label, value, cls){
+    return '<tr class="' + cls + '"><td class="l">' + esc(label) + '</td>' +
+      '<td class="num">' + money(value.buy_value, true) + '</td>' +
+      '<td class="num">' + money(value.sell_value, true) + '</td>' +
+      '<td class="num ' + cls_(value.net_value) + '">' + money(value.net_value, true) + '</td>' +
+      '<td class="num">' + shares(value.buy_shares) + '</td>' +
+      '<td class="num">' + shares(value.sell_shares) + '</td>' +
+      '<td class="num ' + cls_(value.net_shares) + '">' + shares(value.net_shares) + '</td>' +
+      '<td></td><td class="num">' + Number(value.days || 0) + '</td></tr>';
+  }
+
+  function cls_(value){ return value > 0 ? "pos" : value < 0 ? "neg" : "muted"; }
+
+  function renderRangeChartTable(){
+    const body = $("#rangeChartTbody");
+    const foot = $("#rangeChartFoot");
+    const pageEl = $("#rangeChartPage");
+    const prev = $("#rangeChartPrev");
+    const next = $("#rangeChartNext");
+    if (!range.series.length){
+      body.innerHTML = '<tr><td colspan="9" class="empty">No chart points for this range.</td></tr>';
+      foot.innerHTML = "";
+      pageEl.textContent = "\u2014";
+      prev.disabled = true;
+      next.disabled = true;
+      $("#rangeChartTableSub").textContent = "No aggregate points";
+      return;
+    }
+    let pages = [];
+    let labels = [];
+    if (range.bucket === "day"){
+      const byMonth = new Map();
+      range.series.forEach((row) => {
+        const key = row.start.slice(0, 7);
+        if (!byMonth.has(key)) byMonth.set(key, []);
+        byMonth.get(key).push(row);
+      });
+      const keys = [...byMonth.keys()].sort();
+      pages = keys.map((key) => byMonth.get(key));
+      labels = keys.map((key) => monthLabel(key));
+      if (range.chartPage < 0 || range.chartPage >= pages.length) range.chartPage = pages.length - 1;
+    } else {
+      for (let i = 0; i < range.series.length; i += 30){
+        pages.push(range.series.slice(i, i + 30));
+      }
+      labels = pages.map((_, i) => "PAGE " + (i + 1) + " / " + pages.length);
+      if (range.chartPage < 0 || range.chartPage >= pages.length) range.chartPage = 0;
+    }
+    const page = pages[range.chartPage];
+    const pageLabel = labels[range.chartPage];
+    pageEl.textContent = pageLabel;
+    prev.disabled = range.chartPage <= 0;
+    next.disabled = range.chartPage >= pages.length - 1;
+    $("#rangeChartTableSub").textContent = range.series.length + " points \u00b7 " +
+      (range.bucket === "day" ? "grouped by month" : "30 rows per page") +
+      (range.bucket === "week" ? " \u00b7 full weeks may include days outside range" : "");
+    body.innerHTML = page.map((row) => {
+      const label = range.bucket === "day" ? row.start : row.label;
+      const status = row.status === "in_progress" ? "IN PROGRESS" : "COMPLETE";
+      return '<tr><td class="l">' + esc(label) + '</td>' +
+        '<td class="num">' + money(row.buy_value, true) + '</td>' +
+        '<td class="num">' + money(row.sell_value, true) + '</td>' +
+        '<td class="num ' + cls_(row.net_value) + '">' + money(row.net_value, true) + '</td>' +
+        '<td class="num">' + shares(row.buy_shares) + '</td>' +
+        '<td class="num">' + shares(row.sell_shares) + '</td>' +
+        '<td class="num ' + cls_(row.net_shares) + '">' + shares(row.net_shares) + '</td>' +
+        '<td><span class="sig ' + (row.status === "in_progress" ? "n" : "g") + '">' + status + '</span></td>' +
+        '<td class="num">' + Number(row.days || 1) + '</td></tr>';
+    }).join("");
+    const pageTotal = rangeSum(page);
+    const chartTotal = rangeSum(range.series);
+    const sm = range.summary || {};
+    const selectedTotal = {
+      buy_value: Number(sm.total_buy_value || 0),
+      sell_value: Number(sm.total_sell_value || 0),
+      net_value: Number(sm.total_net_value || 0),
+      buy_shares: Number(sm.total_buy_shares || 0),
+      sell_shares: Number(sm.total_sell_shares || 0),
+      net_shares: Number(sm.total_net_shares || 0),
+      days: Number((range.coverage || {}).used_days || 0)
+    };
+    let footHtml = chartFootRow("SUBTOTAL " + pageLabel, pageTotal, "sub");
+    footHtml += chartFootRow("CHART TOTAL (points)", chartTotal, "grand");
+    if (range.bucket === "week" && (chartTotal.net_value !== selectedTotal.net_value ||
+        chartTotal.buy_value !== selectedTotal.buy_value || chartTotal.sell_value !== selectedTotal.sell_value)){
+      footHtml += chartFootRow("SELECTED RANGE TOTAL", selectedTotal, "sub");
+    }
+    foot.innerHTML = footHtml;
+  }
+
   function rangeRows(){
     let rows = range.rows.slice();
     if (range.q) rows = rows.filter((r) => norm(r.code).indexOf(range.q) >= 0 || norm(r.name).indexOf(range.q) >= 0);
@@ -2098,6 +2239,7 @@
       ["Sessions", (c.used_days || 0).toLocaleString("en-US"), "", rangeBucketLabel() + " chart"]
     ]);
     renderRangeChart();
+    renderRangeChartTable();
     $("#rangeSub").textContent = range.rows.length + " stocks \u00b7 " + range.start + " to " + range.end +
       " \u00b7 " + rangeBucketLabel() + " \u00b7 " + (c.used_days || 0) + " sessions";
     renderRangeTable();
@@ -2132,6 +2274,7 @@
       range.coverage = j.coverage || null;
       range.loaded = true;
       range.page = 1;
+      range.chartPage = range.bucket === "day" ? -1 : 0;
       renderRange();
     } catch (e) {
       if (e.message !== "Unauthorized"){
@@ -2581,6 +2724,8 @@
   $("#rangeSharesToggle").onclick = () => { range.unit = "shares"; setRangeToggles(); if (range.loaded) renderRangeChart(); };
   $("#rangeSearch").oninput = (e) => { range.q = norm(e.target.value); range.page = 1; renderRangeTable(); };
   $("#rangeCsv").onclick = rangeCsv;
+  $("#rangeChartPrev").onclick = () => { if (range.chartPage > 0){ range.chartPage--; renderRangeChartTable(); } };
+  $("#rangeChartNext").onclick = () => { range.chartPage++; renderRangeChartTable(); };
   $$("#view-range th[data-rsort]").forEach((th) => {
     th.onclick = () => {
       const key = th.dataset.rsort;
