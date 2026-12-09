@@ -263,16 +263,12 @@
   .range-actions .btn:disabled{opacity:.35;cursor:not-allowed}
   .range-cap{font-family:var(--mono);font-size:8px;color:var(--gold);letter-spacing:.02em}
   .range-page-label{font-family:var(--mono);font-size:9px;color:var(--dim);min-width:82px;text-align:center}
-  .sortbar{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:7px 14px;border-bottom:1px solid var(--line2)}
-  .sortbar .sortlabel{font-family:var(--mono);font-size:8px;letter-spacing:.08em;color:var(--dim);margin-right:3px}
-  .sortbtn{background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:999px;
-    padding:3px 9px;font:inherit;font-size:8px;font-family:var(--mono);letter-spacing:.04em;cursor:pointer}
-  .sortbtn:hover{color:var(--bright);border-color:rgba(255,255,255,.22)}
-  .sortbtn.on{background:var(--gold);border-color:var(--gold);color:#09090b;font-weight:700}
   .chartdata tfoot td{border-top:1px solid var(--line);border-bottom:0;padding:7px 7px;
     font-family:var(--mono);font-size:9px;color:var(--bright);background:rgba(255,255,255,.025)}
   .chartdata tfoot tr.sub td{color:var(--dim);background:transparent}
   .chartdata tfoot tr.grand td{color:var(--gold);font-weight:700}
+  .sort-arrow{display:inline-block;min-width:7px;margin-left:3px;font-size:7px;color:var(--gold);vertical-align:1px}
+  thead th.sorted{color:var(--bright)}
   .table-full-btn{display:inline-flex;align-items:center;justify-content:center;width:31px;height:31px;padding:0}
   .table-full-btn svg{width:12px;height:12px}
   body.table-fullscreen-active{overflow:hidden}
@@ -493,15 +489,6 @@
           </div>
         </div>
       </div>
-      <div class="sortbar" id="dailySortBar">
-        <span class="sortlabel">SORT</span>
-        <button type="button" class="sortbtn" data-sort="buy_value" data-dir="-1">TOP BUY</button>
-        <button type="button" class="sortbtn" data-sort="sell_value" data-dir="-1">TOP SELL</button>
-        <button type="button" class="sortbtn" data-sort="net_value" data-flow="in" data-dir="-1">NET INFLOW</button>
-        <button type="button" class="sortbtn" data-sort="net_value" data-flow="out" data-dir="1">NET OUTFLOW</button>
-        <button type="button" class="sortbtn" data-flow="all">ALL</button>
-        <button type="button" class="sortbtn" data-action="dir">DESC</button>
-      </div>
       <div class="tblwrap">
         <table class="dtable">
           <thead>
@@ -562,15 +549,6 @@
             <input type="text" id="weeklySearch" placeholder="Search symbol..." aria-label="Search weekly stock symbol" autocomplete="off" spellcheck="false" />
           </div>
         </div>
-      </div>
-      <div class="sortbar" id="weeklySortBar">
-        <span class="sortlabel">SORT</span>
-        <button type="button" class="sortbtn" data-sort="buy_value" data-dir="-1">TOP BUY</button>
-        <button type="button" class="sortbtn" data-sort="sell_value" data-dir="-1">TOP SELL</button>
-        <button type="button" class="sortbtn" data-sort="net_value" data-flow="in" data-dir="-1">NET INFLOW</button>
-        <button type="button" class="sortbtn" data-sort="net_value" data-flow="out" data-dir="1">NET OUTFLOW</button>
-        <button type="button" class="sortbtn" data-flow="all">ALL</button>
-        <button type="button" class="sortbtn" data-action="dir">DESC</button>
       </div>
       <div class="tblwrap">
         <table class="dtable">
@@ -712,15 +690,6 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
             </button>
           </div>
-        </div>
-        <div class="sortbar" id="rangeSortBar">
-          <span class="sortlabel">SORT</span>
-          <button type="button" class="sortbtn" data-sort="buy_value" data-dir="-1">TOP BUY</button>
-          <button type="button" class="sortbtn" data-sort="sell_value" data-dir="-1">TOP SELL</button>
-          <button type="button" class="sortbtn" data-sort="net_value" data-flow="in" data-dir="-1">NET INFLOW</button>
-          <button type="button" class="sortbtn" data-sort="net_value" data-flow="out" data-dir="1">NET OUTFLOW</button>
-          <button type="button" class="sortbtn" data-flow="all">ALL</button>
-          <button type="button" class="sortbtn" data-action="dir">DESC</button>
         </div>
         <div class="tblwrap">
           <table class="dtable">
@@ -1392,8 +1361,8 @@
   let meta = null;
   let weekOptions = null;
   let rangeAvailable = new Set();
-  const daily = { date: "", rows: [], summary: null, q: "", sortKey: "net_value", sortDir: -1, flow: "all", page: 1 };
-  const weekly = { month: WEEKLY_MONTH, week: 0, rows: [], summary: null, q: "", sortKey: "net_value", sortDir: -1, flow: "all", page: 1, status: "loading", complete: false, inProgress: false };
+  const daily = { date: "", rows: [], summary: null, q: "", sortKey: "net_value", sortDir: -1, page: 1 };
+  const weekly = { month: WEEKLY_MONTH, week: 0, rows: [], summary: null, q: "", sortKey: "net_value", sortDir: -1, page: 1, status: "loading", complete: false, inProgress: false };
   const range = {
     start: "", end: "",
     fromYear: "", fromMonth: "", fromDate: "",
@@ -1401,7 +1370,7 @@
     popKind: null, popMonth: "",
     bucket: "day", buy: true, sell: true, net: true, unit: "idr",
     series: [], rows: [], summary: null, coverage: null, q: "",
-    sortKey: "net_value", sortDir: -1, flow: "all", page: 1, chartPage: 0, loaded: false
+    sortKey: "net_value", sortDir: -1, page: 1, chartPage: 0, loaded: false
   };
   const sym = {
     code: "", name: "", kind: "", start: "", end: "", bucket: "day",
@@ -1607,70 +1576,37 @@
   }
 
 
-  function sortState(kind){
-    return kind === "daily" ? daily : kind === "weekly" ? weekly : range;
-  }
 
-  function updateSortBar(kind){
-    const bar = kind === "daily" ? $("#dailySortBar") : kind === "weekly" ? $("#weeklySortBar") : $("#rangeSortBar");
-    if (!bar) return;
-    const st = sortState(kind);
-    bar.querySelectorAll(".sortbtn").forEach((btn) => {
-      const action = btn.dataset.action;
-      if (action === "dir"){
-        btn.textContent = st.sortDir < 0 ? "DESC" : "ASC";
-        btn.classList.add("on");
-        return;
+  function updateHeaderArrows(selector, attr, key, dir){
+    $$(selector + " thead th").forEach((th) => {
+      const sortKey = th.dataset[attr];
+      if (!sortKey) return;
+      let arrow = th.querySelector(".sort-arrow");
+      if (!arrow){
+        arrow = document.createElement("span");
+        arrow.className = "sort-arrow";
+        th.appendChild(arrow);
       }
-      const flow = btn.dataset.flow;
-      const key = btn.dataset.sort;
-      let active = false;
-      if (flow && flow !== "all") active = st.flow === flow && (!key || st.sortKey === key);
-      else if (flow === "all") active = st.flow === "all";
-      else if (key) active = st.flow === "all" && st.sortKey === key;
-      btn.classList.toggle("on", active);
+      if (sortKey === key){
+        arrow.textContent = dir < 0 ? "\u25BC" : "\u25B2";
+        th.classList.add("sorted");
+      } else {
+        arrow.textContent = "";
+        th.classList.remove("sorted");
+      }
     });
-  }
-
-  function applySortPreset(kind, btn){
-    const st = sortState(kind);
-    const action = btn.dataset.action;
-    if (action === "dir"){
-      st.sortDir = -st.sortDir;
-    } else if (btn.dataset.flow === "all" && !btn.dataset.sort){
-      st.flow = "all";
-    } else {
-      if (btn.dataset.sort) st.sortKey = btn.dataset.sort;
-      if (btn.dataset.dir) st.sortDir = Number(btn.dataset.dir);
-      st.flow = btn.dataset.flow || "all";
-    }
-    st.page = 1;
-    updateSortBar(kind);
-    if (kind === "range") renderRangeTable();
-    else renderTable(kind);
-  }
-
-  function bindSortBar(kind, selector){
-    const bar = $(selector);
-    if (!bar) return;
-    bar.querySelectorAll(".sortbtn").forEach((btn) => {
-      btn.onclick = () => applySortPreset(kind, btn);
-    });
-    updateSortBar(kind);
   }
 
   function tableRows(kind){
     const st = kind === "daily" ? daily : weekly;
     let rows = st.rows.slice();
-    if (st.flow === "in") rows = rows.filter((r) => Number(r.net_value || 0) > 0);
-    if (st.flow === "out") rows = rows.filter((r) => Number(r.net_value || 0) < 0);
     if (st.q) rows = rows.filter((r) => norm(r.code).indexOf(st.q) >= 0 || norm(r.name).indexOf(st.q) >= 0);
     return sortRows(rows, st.sortKey, st.sortDir);
   }
 
   function renderTable(kind){
-    updateSortBar(kind);
     const st = kind === "daily" ? daily : weekly;
+    updateHeaderArrows(kind === "daily" ? "#view-daily" : "#view-weekly", kind === "daily" ? "dsort" : "wsort", st.sortKey, st.sortDir);
     const rows = tableRows(kind);
     const pages = Math.max(1, Math.ceil(rows.length / PAGE));
     if (st.page > pages) st.page = pages;
@@ -2327,14 +2263,12 @@
 
   function rangeRows(){
     let rows = range.rows.slice();
-    if (range.flow === "in") rows = rows.filter((r) => Number(r.net_value || 0) > 0);
-    if (range.flow === "out") rows = rows.filter((r) => Number(r.net_value || 0) < 0);
     if (range.q) rows = rows.filter((r) => norm(r.code).indexOf(range.q) >= 0 || norm(r.name).indexOf(range.q) >= 0);
     return sortRows(rows, range.sortKey, range.sortDir);
   }
 
   function renderRangeTable(){
-    updateSortBar("range");
+    updateHeaderArrows("#view-range", "rsort", range.sortKey, range.sortDir);
     const rows = rangeRows();
     const pages = Math.max(1, Math.ceil(rows.length / PAGE));
     if (range.page > pages) range.page = pages;
@@ -2930,10 +2864,6 @@
   };
   $("#symbolIdr").onclick = () => { sym.unit = "idr"; symbolControls(); if (sym.kind !== "monthly") renderSymbolChart(); };
   $("#symbolShares").onclick = () => { sym.unit = "shares"; symbolControls(); if (sym.kind !== "monthly") renderSymbolChart(); };
-
-  bindSortBar("daily", "#dailySortBar");
-  bindSortBar("weekly", "#weeklySortBar");
-  bindSortBar("range", "#rangeSortBar");
 
   setView("monthly");
 })();
