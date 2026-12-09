@@ -263,6 +263,12 @@
   .range-actions .btn:disabled{opacity:.35;cursor:not-allowed}
   .range-cap{font-family:var(--mono);font-size:8px;color:var(--gold);letter-spacing:.02em}
   .range-page-label{font-family:var(--mono);font-size:9px;color:var(--dim);min-width:82px;text-align:center}
+  .sortbar{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:7px 14px;border-bottom:1px solid var(--line2)}
+  .sortbar .sortlabel{font-family:var(--mono);font-size:8px;letter-spacing:.08em;color:var(--dim);margin-right:3px}
+  .sortbtn{background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:999px;
+    padding:3px 9px;font:inherit;font-size:8px;font-family:var(--mono);letter-spacing:.04em;cursor:pointer}
+  .sortbtn:hover{color:var(--bright);border-color:rgba(255,255,255,.22)}
+  .sortbtn.on{background:var(--gold);border-color:var(--gold);color:#09090b;font-weight:700}
   .chartdata tfoot td{border-top:1px solid var(--line);border-bottom:0;padding:7px 7px;
     font-family:var(--mono);font-size:9px;color:var(--bright);background:rgba(255,255,255,.025)}
   .chartdata tfoot tr.sub td{color:var(--dim);background:transparent}
@@ -487,6 +493,15 @@
           </div>
         </div>
       </div>
+      <div class="sortbar" id="dailySortBar">
+        <span class="sortlabel">SORT</span>
+        <button type="button" class="sortbtn" data-sort="buy_value" data-dir="-1">TOP BUY</button>
+        <button type="button" class="sortbtn" data-sort="sell_value" data-dir="-1">TOP SELL</button>
+        <button type="button" class="sortbtn" data-sort="net_value" data-flow="in" data-dir="-1">NET INFLOW</button>
+        <button type="button" class="sortbtn" data-sort="net_value" data-flow="out" data-dir="1">NET OUTFLOW</button>
+        <button type="button" class="sortbtn" data-flow="all">ALL</button>
+        <button type="button" class="sortbtn" data-action="dir">DESC</button>
+      </div>
       <div class="tblwrap">
         <table class="dtable">
           <thead>
@@ -494,9 +509,11 @@
               <th class="l" data-dsort="code">Ticker</th>
               <th class="l" data-dsort="name">Name</th>
               <th data-dsort="close">Close</th>
-              <th data-dsort="foreign_buy">Foreign Buy</th>
-              <th data-dsort="foreign_sell">Foreign Sell</th>
-              <th data-dsort="foreign_net">Foreign Net</th>
+              <th data-dsort="foreign_buy">Buy Shares</th>
+              <th data-dsort="foreign_sell">Sell Shares</th>
+              <th data-dsort="buy_value">Buy (IDR)</th>
+              <th data-dsort="sell_value">Sell (IDR)</th>
+              <th data-dsort="foreign_net">Net Shares</th>
               <th data-dsort="net_value">Net Value</th>
               <th data-dsort="value">Trading Value</th>
               <th data-dsort="frequency">Freq</th>
@@ -546,15 +563,26 @@
           </div>
         </div>
       </div>
+      <div class="sortbar" id="weeklySortBar">
+        <span class="sortlabel">SORT</span>
+        <button type="button" class="sortbtn" data-sort="buy_value" data-dir="-1">TOP BUY</button>
+        <button type="button" class="sortbtn" data-sort="sell_value" data-dir="-1">TOP SELL</button>
+        <button type="button" class="sortbtn" data-sort="net_value" data-flow="in" data-dir="-1">NET INFLOW</button>
+        <button type="button" class="sortbtn" data-sort="net_value" data-flow="out" data-dir="1">NET OUTFLOW</button>
+        <button type="button" class="sortbtn" data-flow="all">ALL</button>
+        <button type="button" class="sortbtn" data-action="dir">DESC</button>
+      </div>
       <div class="tblwrap">
         <table class="dtable">
           <thead>
             <tr>
               <th class="l" data-wsort="code">Ticker</th>
               <th class="l" data-wsort="name">Name</th>
-              <th data-wsort="buy">Foreign Buy</th>
-              <th data-wsort="sell">Foreign Sell</th>
-              <th data-wsort="net">Foreign Net</th>
+              <th data-wsort="buy">Buy Shares</th>
+              <th data-wsort="sell">Sell Shares</th>
+              <th data-wsort="buy_value">Buy (IDR)</th>
+              <th data-wsort="sell_value">Sell (IDR)</th>
+              <th data-wsort="net">Net Shares</th>
               <th data-wsort="net_value">Net Value</th>
               <th data-wsort="days">Days</th>
             </tr>
@@ -684,6 +712,15 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
             </button>
           </div>
+        </div>
+        <div class="sortbar" id="rangeSortBar">
+          <span class="sortlabel">SORT</span>
+          <button type="button" class="sortbtn" data-sort="buy_value" data-dir="-1">TOP BUY</button>
+          <button type="button" class="sortbtn" data-sort="sell_value" data-dir="-1">TOP SELL</button>
+          <button type="button" class="sortbtn" data-sort="net_value" data-flow="in" data-dir="-1">NET INFLOW</button>
+          <button type="button" class="sortbtn" data-sort="net_value" data-flow="out" data-dir="1">NET OUTFLOW</button>
+          <button type="button" class="sortbtn" data-flow="all">ALL</button>
+          <button type="button" class="sortbtn" data-action="dir">DESC</button>
         </div>
         <div class="tblwrap">
           <table class="dtable">
@@ -1355,8 +1392,8 @@
   let meta = null;
   let weekOptions = null;
   let rangeAvailable = new Set();
-  const daily = { date: "", rows: [], summary: null, q: "", sortKey: "net_value", sortDir: -1, page: 1 };
-  const weekly = { month: WEEKLY_MONTH, week: 0, rows: [], summary: null, q: "", sortKey: "net_value", sortDir: -1, page: 1, status: "loading", complete: false, inProgress: false };
+  const daily = { date: "", rows: [], summary: null, q: "", sortKey: "net_value", sortDir: -1, flow: "all", page: 1 };
+  const weekly = { month: WEEKLY_MONTH, week: 0, rows: [], summary: null, q: "", sortKey: "net_value", sortDir: -1, flow: "all", page: 1, status: "loading", complete: false, inProgress: false };
   const range = {
     start: "", end: "",
     fromYear: "", fromMonth: "", fromDate: "",
@@ -1364,7 +1401,7 @@
     popKind: null, popMonth: "",
     bucket: "day", buy: true, sell: true, net: true, unit: "idr",
     series: [], rows: [], summary: null, coverage: null, q: "",
-    sortKey: "net_value", sortDir: -1, page: 1, chartPage: 0, loaded: false
+    sortKey: "net_value", sortDir: -1, flow: "all", page: 1, chartPage: 0, loaded: false
   };
   const sym = {
     code: "", name: "", kind: "", start: "", end: "", bucket: "day",
@@ -1569,14 +1606,70 @@
     });
   }
 
+
+  function sortState(kind){
+    return kind === "daily" ? daily : kind === "weekly" ? weekly : range;
+  }
+
+  function updateSortBar(kind){
+    const bar = kind === "daily" ? $("#dailySortBar") : kind === "weekly" ? $("#weeklySortBar") : $("#rangeSortBar");
+    if (!bar) return;
+    const st = sortState(kind);
+    bar.querySelectorAll(".sortbtn").forEach((btn) => {
+      const action = btn.dataset.action;
+      if (action === "dir"){
+        btn.textContent = st.sortDir < 0 ? "DESC" : "ASC";
+        btn.classList.add("on");
+        return;
+      }
+      const flow = btn.dataset.flow;
+      const key = btn.dataset.sort;
+      let active = false;
+      if (flow && flow !== "all") active = st.flow === flow && (!key || st.sortKey === key);
+      else if (flow === "all") active = st.flow === "all";
+      else if (key) active = st.flow === "all" && st.sortKey === key;
+      btn.classList.toggle("on", active);
+    });
+  }
+
+  function applySortPreset(kind, btn){
+    const st = sortState(kind);
+    const action = btn.dataset.action;
+    if (action === "dir"){
+      st.sortDir = -st.sortDir;
+    } else if (btn.dataset.flow === "all" && !btn.dataset.sort){
+      st.flow = "all";
+    } else {
+      if (btn.dataset.sort) st.sortKey = btn.dataset.sort;
+      if (btn.dataset.dir) st.sortDir = Number(btn.dataset.dir);
+      st.flow = btn.dataset.flow || "all";
+    }
+    st.page = 1;
+    updateSortBar(kind);
+    if (kind === "range") renderRangeTable();
+    else renderTable(kind);
+  }
+
+  function bindSortBar(kind, selector){
+    const bar = $(selector);
+    if (!bar) return;
+    bar.querySelectorAll(".sortbtn").forEach((btn) => {
+      btn.onclick = () => applySortPreset(kind, btn);
+    });
+    updateSortBar(kind);
+  }
+
   function tableRows(kind){
     const st = kind === "daily" ? daily : weekly;
     let rows = st.rows.slice();
+    if (st.flow === "in") rows = rows.filter((r) => Number(r.net_value || 0) > 0);
+    if (st.flow === "out") rows = rows.filter((r) => Number(r.net_value || 0) < 0);
     if (st.q) rows = rows.filter((r) => norm(r.code).indexOf(st.q) >= 0 || norm(r.name).indexOf(st.q) >= 0);
     return sortRows(rows, st.sortKey, st.sortDir);
   }
 
   function renderTable(kind){
+    updateSortBar(kind);
     const st = kind === "daily" ? daily : weekly;
     const rows = tableRows(kind);
     const pages = Math.max(1, Math.ceil(rows.length / PAGE));
@@ -1587,7 +1680,7 @@
     const pager = kind === "daily" ? $("#dailyPager") : $("#weeklyPager");
 
     if (!slice.length){
-      tbody.innerHTML = '<tr><td colspan="' + (kind === "daily" ? 9 : 7) + '" class="empty">No rows available.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="' + (kind === "daily" ? 11 : 9) + '" class="empty">No rows available.</td></tr>';
     } else if (kind === "daily"){
       tbody.innerHTML = slice.map((r) =>
         '<tr><td class="l"><button type="button" class="chart-btn" data-kind="' + kind + '" data-code="' + esc(r.code) + '" aria-label="Chart ' + esc(r.code) + '">' + CHART_ICON + '</button><span class="tick">' + esc(r.code) + '</span></td>' +
@@ -1595,6 +1688,8 @@
         '<td class="num">IDR ' + Math.round(Number(r.close) || 0).toLocaleString("en-US") + '</td>' +
         '<td class="num">' + shares(r.foreign_buy) + '</td>' +
         '<td class="num">' + shares(r.foreign_sell) + '</td>' +
+        '<td class="num">' + money(r.buy_value, true) + '</td>' +
+        '<td class="num">' + money(r.sell_value, true) + '</td>' +
         '<td class="num ' + cls(r.foreign_net) + '">' + shares(r.foreign_net) + '</td>' +
         '<td class="num ' + cls(r.net_value) + '">' + money(r.net_value, true) + '</td>' +
         '<td class="num">' + money(r.value) + '</td>' +
@@ -1606,6 +1701,8 @@
         '<td class="l">' + esc(r.name || "") + '</td>' +
         '<td class="num">' + shares(r.buy) + '</td>' +
         '<td class="num">' + shares(r.sell) + '</td>' +
+        '<td class="num">' + money(r.buy_value, true) + '</td>' +
+        '<td class="num">' + money(r.sell_value, true) + '</td>' +
         '<td class="num ' + cls(r.net) + '">' + shares(r.net) + '</td>' +
         '<td class="num ' + cls(r.net_value) + '">' + money(r.net_value, true) + '</td>' +
         '<td class="num">' + Number(r.days || 0) + '</td></tr>'
@@ -1681,7 +1778,11 @@
     try {
       const j = await api("/api/daily?date=" + encodeURIComponent(date));
       daily.date = j.date || date;
-      daily.rows = j.rows || [];
+      daily.rows = (j.rows || []).map((r) => ({
+        ...r,
+        buy_value: Number(r.foreign_buy || 0) * Number(r.close || 0),
+        sell_value: Number(r.foreign_sell || 0) * Number(r.close || 0)
+      }));
       daily.summary = j.summary || null;
       daily.page = 1;
       renderDaily();
@@ -2226,11 +2327,14 @@
 
   function rangeRows(){
     let rows = range.rows.slice();
+    if (range.flow === "in") rows = rows.filter((r) => Number(r.net_value || 0) > 0);
+    if (range.flow === "out") rows = rows.filter((r) => Number(r.net_value || 0) < 0);
     if (range.q) rows = rows.filter((r) => norm(r.code).indexOf(range.q) >= 0 || norm(r.name).indexOf(range.q) >= 0);
     return sortRows(rows, range.sortKey, range.sortDir);
   }
 
   function renderRangeTable(){
+    updateSortBar("range");
     const rows = rangeRows();
     const pages = Math.max(1, Math.ceil(rows.length / PAGE));
     if (range.page > pages) range.page = pages;
@@ -2664,13 +2768,13 @@
     const st = kind === "daily" ? daily : weekly;
     let head, lines;
     if (kind === "daily"){
-      head = ["date","ticker","name","close","foreign_buy","foreign_sell","foreign_net","net_value","value","frequency"];
+      head = ["date","ticker","name","close","foreign_buy","foreign_sell","buy_value_idr","sell_value_idr","foreign_net","net_value","value","frequency"];
       lines = rows.map((r) => [r.date || daily.date, r.code, '"' + String(r.name || "").replace(/"/g, '""') + '"',
-        r.close, r.foreign_buy, r.foreign_sell, r.foreign_net, r.net_value, r.value, r.frequency].join(","));
+        r.close, r.foreign_buy, r.foreign_sell, r.buy_value, r.sell_value, r.foreign_net, r.net_value, r.value, r.frequency].join(","));
     } else {
-      head = ["month","week","week_start","week_end","ticker","name","buy","sell","net","net_value","days"];
+      head = ["month","week","week_start","week_end","ticker","name","buy","sell","buy_value_idr","sell_value_idr","net","net_value","days"];
       lines = rows.map((r) => [weekly.month, weekly.week, weekly.start, weekly.end, r.code,
-        '"' + String(r.name || "").replace(/"/g, '""') + '"', r.buy, r.sell, r.net, r.net_value, r.days].join(","));
+        '"' + String(r.name || "").replace(/"/g, '""') + '"', r.buy, r.sell, r.buy_value, r.sell_value, r.net, r.net_value, r.days].join(","));
     }
     const blob = new Blob([[head.join(",")].concat(lines).join("\n")], { type: "text/csv" });
     const a = document.createElement("a");
@@ -2826,6 +2930,10 @@
   };
   $("#symbolIdr").onclick = () => { sym.unit = "idr"; symbolControls(); if (sym.kind !== "monthly") renderSymbolChart(); };
   $("#symbolShares").onclick = () => { sym.unit = "shares"; symbolControls(); if (sym.kind !== "monthly") renderSymbolChart(); };
+
+  bindSortBar("daily", "#dailySortBar");
+  bindSortBar("weekly", "#weeklySortBar");
+  bindSortBar("range", "#rangeSortBar");
 
   setView("monthly");
 })();
