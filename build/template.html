@@ -330,8 +330,13 @@
   .range-chart-head button.on{background:var(--gold);border-color:var(--gold);color:#09090b;font-weight:700}
   .range-chart-head .rsep{width:1px;height:16px;background:var(--line);margin:0 4px}
   .range-note{padding:0 14px 8px;font-family:var(--mono);font-size:8px;color:var(--dim)}
+  .eido-chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .eido-chart-grid .panel{margin-top:0}
+  .dc .btn.on{background:var(--gold);border-color:var(--gold);color:#09090b;font-weight:700}
+  .eido-note{font-family:var(--mono);font-size:8.5px;color:var(--dim);line-height:1.7;
+    padding:10px 2px 0;margin-top:2px}
   @media (max-width:1000px){
-    .plots{grid-template-columns:1fr}
+    .plots,.eido-chart-grid{grid-template-columns:1fr}
     .mini-grid{grid-template-columns:1fr}
     .range-calendars{grid-template-columns:1fr}
     .range-fields{gap:8px}
@@ -379,12 +384,39 @@
   </header>
 
   <nav class="viewnav" id="viewNav">
+    <button type="button" data-view="eido">EIDO</button>
     <button type="button" data-view="monthly" class="on">MONTHLY</button>
     <button type="button" data-view="daily">DAILY</button>
     <button type="button" data-view="weekly">WEEKLY</button>
     <button type="button" data-view="range">RANGE</button>
-    <span class="vmeta" id="viewMeta">PUBLIC · MONTHLY OWNERSHIP</span>
+    <span class="vmeta" id="viewMeta">PUBLIC &middot; MONTHLY OWNERSHIP</span>
   </nav>
+
+  <section id="view-eido" hidden>
+    <div class="statusbar" id="eidoStatus">Loading EIDO market data...</div>
+    <div class="dc">
+      <label>PERIOD</label>
+      <button type="button" class="btn on" id="eidoBucketDay">DAILY</button>
+      <button type="button" class="btn" id="eidoBucketWeek">WEEKLY</button>
+      <button type="button" class="btn" id="eidoBucketMonth">MONTHLY</button>
+      <label for="eidoMonth">MONTH</label>
+      <select id="eidoMonth" aria-label="EIDO month"></select>
+      <span class="spacer"></span>
+      <span class="range-cap" id="eidoCap">2026</span>
+    </div>
+    <section class="kpis" id="eidoKpis"></section>
+    <div class="eido-chart-grid">
+      <div class="panel">
+        <div class="ph"><div><div class="pt">EIDO Price &amp; Volume</div><div class="ps" id="eidoPriceSub">-</div></div></div>
+        <div class="chartbox" id="eidoPriceChart"></div>
+      </div>
+      <div class="panel">
+        <div class="ph"><div><div class="pt">EIDO Return</div><div class="ps" id="eidoReturnSub">-</div></div></div>
+        <div class="chartbox" id="eidoReturnChart"></div>
+      </div>
+    </div>
+    <div class="eido-note" id="eidoNote">EIDO is the iShares MSCI Indonesia ETF, listed in the United States. Latest close is available before the Indonesia market opens.</div>
+  </section>
 
   <div id="view-monthly">
 
@@ -2623,10 +2655,173 @@
     $("#symbolModal").hidden = true;
   }
 
+  const eido = { bucket: "day", month: "2026-12", year: "2026", data: null, loading: false };
+
+  function eidoPct(v){
+    if (v == null || isNaN(v)) return "-";
+    const n = Number(v) * 100;
+    return (n > 0 ? "+" : "") + n.toFixed(2) + "%";
+  }
+  function eidoUsd(v){
+    if (v == null || isNaN(v)) return "-";
+    return "$" + Number(v).toFixed(2);
+  }
+  function eidoLabel(row){
+    if (eido.bucket === "month") return String(row.key || row.label || "").slice(0, 7);
+    if (eido.bucket === "week") return String(row.start || row.label || "").slice(5);
+    return String(row.date || row.label || "").slice(5);
+  }
+  function eidoShortLabel(row){
+    const value = eidoLabel(row);
+    return eido.bucket === "month" ? value : value;
+  }
+  function fillEidoMonths(){
+    const months = [];
+    for (let m = 1; m <= 12; m++) months.push("2026-" + String(m).padStart(2, "0"));
+    $("#eidoMonth").innerHTML = months.map((m) =>
+      '<option value="' + m + '"' + (m === eido.month ? " selected" : "") + '>' + m + '</option>'
+    ).join("");
+    $("#eidoMonth").hidden = eido.bucket !== "day";
+  }
+  function eidoControls(){
+    $("#eidoBucketDay").classList.toggle("on", eido.bucket === "day");
+    $("#eidoBucketWeek").classList.toggle("on", eido.bucket === "week");
+    $("#eidoBucketMonth").classList.toggle("on", eido.bucket === "month");
+    $("#eidoMonth").hidden = eido.bucket !== "day";
+    $("#eidoCap").textContent = eido.bucket === "day" ? "LATEST MONTH" : "2026";
+  }
+  function eidoEmpty(el, message){
+    $(el).innerHTML = '<div class="empty">' + esc(message) + '</div>';
+  }
+  function renderEidoPrice(series){
+    const el = $("#eidoPriceChart");
+    if (!series.length){ eidoEmpty("#eidoPriceChart", "No EIDO data for this period."); return; }
+    const W = 900, H = 300, left = 56, right = 14, top = 18, priceBottom = 190, volTop = 214, volBottom = 272;
+    const values = series.map((r) => Number(r.adj_close != null ? r.adj_close : r.close));
+    const finite = values.filter((v) => isFinite(v));
+    if (!finite.length){ eidoEmpty("#eidoPriceChart", "No price data."); return; }
+    let min = Math.min(...finite), max = Math.max(...finite);
+    if (min === max){ min -= 1; max += 1; }
+    const pad = (max - min) * 0.1;
+    min -= pad; max += pad;
+    const x = (i) => left + (series.length === 1 ? (W - left - right) / 2 : i * (W - left - right) / (series.length - 1));
+    const y = (v) => priceBottom - ((v - min) / (max - min)) * (priceBottom - top);
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="EIDO price and volume chart">';
+    for (let i = 0; i <= 4; i++){
+      const gy = top + i * (priceBottom - top) / 4;
+      const gv = max - i * (max - min) / 4;
+      svg += '<line x1="' + left + '" y1="' + gy + '" x2="' + (W - right) + '" y2="' + gy + '" stroke="rgba(255,255,255,.06)"/>';
+      svg += '<text x="' + (left - 7) + '" y="' + (gy + 3) + '" text-anchor="end" font-size="8" font-family="Consolas,monospace" fill="#777">' + gv.toFixed(2) + '</text>';
+    }
+    const pricePath = values.map((v, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1)).join(" ");
+    svg += '<path d="' + pricePath + '" fill="none" stroke="#E5B93E" stroke-width="1.8" stroke-linejoin="round"/>';
+    values.forEach((v, i) => {
+      if (!isFinite(v)) return;
+      svg += '<circle cx="' + x(i) + '" cy="' + y(v) + '" r="2.2" fill="#E5B93E"><title>' + esc(series[i].label || series[i].date) + ': ' + eidoUsd(v) + '</title></circle>';
+    });
+    const volumes = series.map((r) => Number(r.volume || 0));
+    const vmax = Math.max(1, ...volumes);
+    const bw = Math.max(2, Math.min(24, (W - left - right) / Math.max(1, series.length) * 0.6));
+    series.forEach((r, i) => {
+      const v = Number(r.volume || 0);
+      const bh = Math.max(1, (v / vmax) * (volBottom - volTop));
+      svg += '<rect x="' + (x(i) - bw / 2) + '" y="' + (volBottom - bh) + '" width="' + bw + '" height="' + bh + '" rx="1" fill="#6b5a27" opacity=".75"><title>' + esc(r.label || r.date) + ': volume ' + fmtNum(v) + '</title></rect>';
+    });
+    const tickCount = Math.min(8, series.length);
+    for (let t = 0; t < tickCount; t++){
+      const i = tickCount === 1 ? 0 : Math.round(t * (series.length - 1) / (tickCount - 1));
+      svg += '<text x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="8" font-family="Consolas,monospace" fill="#888">' + esc(eidoShortLabel(series[i])) + '</text>';
+    }
+    svg += '<text x="' + left + '" y="' + (top - 7) + '" font-size="8" font-family="Consolas,monospace" fill="#888">ADJ CLOSE (USD) / VOLUME</text>';
+    svg += '</svg>';
+    el.innerHTML = svg;
+  }
+  function renderEidoReturn(series){
+    const el = $("#eidoReturnChart");
+    if (!series.length){ eidoEmpty("#eidoReturnChart", "No return data for this period."); return; }
+    const W = 900, H = 190, left = 56, right = 14, top = 16, bottom = 158;
+    const vals = series.map((r) => (r.ret == null ? 0 : Number(r.ret)));
+    let maxAbs = Math.max(0.01, ...vals.map((v) => Math.abs(v)));
+    maxAbs *= 1.15;
+    const x = (i) => left + (series.length === 1 ? (W - left - right) / 2 : i * (W - left - right) / (series.length - 1));
+    const zero = top + (bottom - top) / 2;
+    const y = (v) => zero - (v / maxAbs) * ((bottom - top) / 2);
+    const bw = Math.max(2, Math.min(24, (W - left - right) / Math.max(1, series.length) * 0.6));
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="EIDO return chart">';
+    svg += '<line x1="' + left + '" y1="' + zero + '" x2="' + (W - right) + '" y2="' + zero + '" stroke="rgba(255,255,255,.22)"/>';
+    series.forEach((r, i) => {
+      const v = r.ret == null ? 0 : Number(r.ret);
+      const topY = Math.min(y(v), zero);
+      const h = Math.max(1, Math.abs(y(v) - zero));
+      const col = v >= 0 ? "#22c55e" : "#ef4444";
+      svg += '<rect x="' + (x(i) - bw / 2) + '" y="' + topY + '" width="' + bw + '" height="' + h + '" rx="1" fill="' + col + '" opacity=".8"><title>' +
+        esc(r.label || r.date) + ': ' + eidoPct(v) + '</title></rect>';
+    });
+    const tickCount = Math.min(8, series.length);
+    for (let t = 0; t < tickCount; t++){
+      const i = tickCount === 1 ? 0 : Math.round(t * (series.length - 1) / (tickCount - 1));
+      svg += '<text x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="8" font-family="Consolas,monospace" fill="#888">' + esc(eidoShortLabel(series[i])) + '</text>';
+    }
+    svg += '<text x="' + left + '" y="' + (top - 4) + '" font-size="8" font-family="Consolas,monospace" fill="#888">' + (eido.bucket === "day" ? "1-DAY RETURN" : "PERIOD RETURN") + '</text>';
+    svg += '</svg>';
+    el.innerHTML = svg;
+  }
+  function renderEido(){
+    const data = eido.data || {};
+    const latest = data.latest || null;
+    const series = data.series || [];
+    fillEidoMonths();
+    eidoControls();
+    if (!latest){
+      $("#eidoStatus").textContent = "EIDO data is not available yet.";
+      $("#eidoKpis").innerHTML = "";
+      eidoEmpty("#eidoPriceChart", "No EIDO data.");
+      eidoEmpty("#eidoReturnChart", "No EIDO data.");
+      return;
+    }
+    $("#eidoStatus").innerHTML = "<b>PUBLIC &middot; EIDO MARKET DATA</b> &middot; last US close <b>" +
+      esc(latest.date) + "</b> &middot; available before IHSG open";
+    $("#eidoStatus").classList.add("ok");
+    renderCards("#eidoKpis", [
+      ["EIDO Last Close", eidoUsd(latest.close), "", "adjusted close " + eidoUsd(latest.adj_close)],
+      ["1D Return", eidoPct(latest.delta), cls(latest.delta), latest.prev_date ? "vs " + latest.prev_date : "previous close"],
+      ["YTD Return", eidoPct(latest.ytd), cls(latest.ytd), "from close 31 Dec 2025"],
+      ["As Of", esc(latest.date), "", "US market close"],
+      ["Status", "BEFORE OPEN", "pos", "available before IHSG opens"]
+    ]);
+    $("#eidoPriceSub").textContent = eido.bucket === "day" ? "Daily adjusted close and volume" :
+      eido.bucket === "week" ? "Weekly close and total volume" : "Monthly close and total volume";
+    $("#eidoReturnSub").textContent = eido.bucket === "day" ? "1-day return" : "period return";
+    $("#eidoNote").textContent = "EIDO is the iShares MSCI Indonesia ETF, listed in the United States. Latest close is available before the Indonesia market opens. YTD uses the final close of 2025.";
+    renderEidoPrice(series);
+    renderEidoReturn(series);
+    $("#eidoCap").textContent = eido.bucket === "day" ? "LATEST MONTH" : "2026";
+  }
+  async function loadEido(){
+    eido.loading = true;
+    $("#eidoStatus").textContent = "Loading EIDO market data...";
+    $("#eidoStatus").classList.remove("ok");
+    try {
+      const qs = eido.bucket === "day"
+        ? "bucket=day&month=" + encodeURIComponent(eido.month)
+        : "bucket=" + eido.bucket + "&year=" + encodeURIComponent(eido.year);
+      eido.data = await api("/api/eido?" + qs);
+      renderEido();
+    } catch (error) {
+      $("#eidoStatus").textContent = "EIDO data error: " + (error.message || "unavailable");
+      $("#eidoStatus").classList.remove("ok");
+      eidoEmpty("#eidoPriceChart", "EIDO data unavailable.");
+      eidoEmpty("#eidoReturnChart", "EIDO data unavailable.");
+    } finally {
+      eido.loading = false;
+    }
+  }
+
   async function setView(next){
     closeTableFullscreen();
     currentView = next;
     $$("#viewNav button").forEach((b) => b.classList.toggle("on", b.dataset.view === next));
+    $("#view-eido").hidden = next !== "eido";
     $("#view-monthly").hidden = next !== "monthly";
     const authed = !!getToken();
     const privateView = next === "daily" || next === "weekly" || next === "range";
@@ -2644,13 +2839,19 @@
     $("#modeTag").textContent = next === "monthly" ? "IDX/BEI · MONTHLY"
       : next === "daily" ? "IDX/BEI · DAILY"
       : next === "weekly" ? "IDX/BEI · WEEKLY" : "IDX/BEI · RANGE";
+    if (next === "eido") $("#viewMeta").textContent = "PUBLIC · EIDO MARKET DATA";
+    if (next === "eido") $("#modeTag").textContent = "EIDO · US ETF";
     document.title = next === "monthly" ? "IDX/BEI Monthly Foreign Flow · yufy.info"
       : next === "daily" ? "IDX/BEI Daily Foreign Flow · yufy.info"
       : next === "weekly" ? "IDX/BEI Weekly Foreign Flow · yufy.info"
+      : next === "eido" ? "EIDO Indonesia ETF · yufy.info"
       : "IDX/BEI Range Foreign Flow · yufy.info";
-    $("#footTag").textContent = "IDX/BEI Foreign Flow · yufy.info · " +
-      (next === "monthly" ? "public dashboard" : "members dashboard") + " · updated " +
-      (next === "monthly" ? "monthly" : next === "daily" ? "daily" : next === "weekly" ? "weekly" : "on demand");
+    $("#footTag").textContent = next === "eido"
+      ? "IDX/BEI Foreign Flow · yufy.info · public dashboard · updated daily"
+      : "IDX/BEI Foreign Flow · yufy.info · " +
+        (next === "monthly" ? "public dashboard" : "members dashboard") + " · updated " +
+        (next === "monthly" ? "monthly" : next === "daily" ? "daily" : next === "weekly" ? "weekly" : "on demand");
+    if (next === "eido"){ await loadEido(); return; }
     if (!privateView || !authed) return;
     try {
       await loadMeta();
@@ -2720,6 +2921,10 @@
   }
 
   $$("#viewNav button").forEach((b) => { b.onclick = () => setView(b.dataset.view); });
+  $("#eidoBucketDay").onclick = () => { eido.bucket = "day"; eidoControls(); loadEido(); };
+  $("#eidoBucketWeek").onclick = () => { eido.bucket = "week"; eidoControls(); loadEido(); };
+  $("#eidoBucketMonth").onclick = () => { eido.bucket = "month"; eidoControls(); loadEido(); };
+  $("#eidoMonth").onchange = (e) => { eido.month = e.target.value; loadEido(); };
   $("#authBtn").onclick = doLogin;
   $("#authPassword").addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
   $("#dailyRefresh").onclick = () => loadMeta(true).then(loadDaily).catch(() => {});
